@@ -597,17 +597,7 @@ function Generate({ e, send }: EventProps) {
               </div>
             ))}
           </div>
-          <button
-            className="go"
-            onClick={() => {
-              if (
-                confirm(
-                  "Lock the roster and reveal this schedule? This cannot be undone.",
-                )
-              )
-                send("finalize");
-            }}
-          >
+          <button className="go" onClick={() => send("finalize")}>
             Finalize schedule
           </button>
         </div>

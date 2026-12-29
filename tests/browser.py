@@ -295,8 +295,14 @@ def check(url, browser):
     a.screenshot(path="test-results/generation-progress.png")
     expect(bar).to_have_count(0, timeout=20000)
     expect(a.get_by_text("Finalize schedule")).to_be_enabled()
+    dialogs = []
+    def record_dialog(dialog):
+        dialogs.append(dialog.message)
+    a.on("dialog", record_dialog)
     a.get_by_text("Finalize schedule").click()
     expect(field.locator(".split")).to_be_visible()
+    a.remove_listener("dialog", record_dialog)
+    assert not dialogs
     assert a.get_by_text("Edit", exact=True).first.evaluate("""button => {
         const panel = button.closest(".scroll");
         const header = panel.querySelector("th:last-child").getBoundingClientRect();
