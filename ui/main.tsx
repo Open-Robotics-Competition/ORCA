@@ -572,6 +572,15 @@ function App() {
           <span>
             {state?.stage === "idle" ? "Tournament manager" : "Match control"}
           </span>
+          <button
+            disabled={!online || !state}
+            aria-pressed={state?.resultAnimations ?? true}
+            onClick={() =>
+              send("result_animations", { enabled: !state?.resultAnimations })
+            }
+          >
+            Animation {state?.resultAnimations === false ? "off" : "on"}
+          </button>
           <a href="/field" target="_blank" rel="noopener">
             Field display ↗
           </a>

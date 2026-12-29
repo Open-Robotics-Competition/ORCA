@@ -93,6 +93,7 @@ export type Tournament = EventInfo & {
   };
 };
 export type State = {
+  resultAnimations: boolean;
   saved: (EventInfo & { archived: boolean })[];
   folder?: { path: string; fixed: boolean; default: boolean };
   event: Tournament | null;

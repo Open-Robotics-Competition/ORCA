@@ -61,6 +61,7 @@ class Room:
     def __init__(self):
         self.tournament = None
         self.clients = set()
+        self.result_animations = True
         self.folder = None
         self.picking = False
 
@@ -179,6 +180,7 @@ class Display(AsyncWebsocketConsumer):
             await self.updated.wait()
             self.updated.clear()
             state = room.tournament.snapshot(time.monotonic(), self.control)
+            state["resultAnimations"] = room.result_animations
             if self.control:
                 state["controls"] = sum(c.control for c in room.clients)
                 if self.local and room.folder and not room.tournament.event:
@@ -214,6 +216,11 @@ class Display(AsyncWebsocketConsumer):
             if type(seq) is not int or seq <= self.last_seq:
                 raise ValueError("Duplicate or missing sequence number")
             self.last_seq = seq
+            if cmd.get("action") == "result_animations":
+                require(type(cmd["enabled"]) is bool)
+                room.result_animations = cmd["enabled"]
+                room.notify()
+                return
             tournament = room.tournament
             tournament.check(cmd)
             if cmd.get("action") in ("view_folder", "choose_folder", "default_folder"):

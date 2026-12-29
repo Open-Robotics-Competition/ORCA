@@ -38,7 +38,7 @@ function load(src: string) {
 }
 
 export function useResultAnimation(s: State, stage: string) {
-  const clips = games[s.game];
+  const clips = s.resultAnimations ? games[s.game] : undefined;
   const previous = useRef(s.stage);
   const [animation, setAnimation] = useState<{ url?: string; src: string }>();
   const clip = stage === "results" ? clips?.[outcome(s)] : undefined;
@@ -60,13 +60,18 @@ export function useResultAnimation(s: State, stage: string) {
       setAnimation(undefined);
     };
     let timer = window.setTimeout(finish, 3000);
-    load(clip.src).then((blob) => {
-      if (cancelled) return;
-      clearTimeout(timer);
-      url = URL.createObjectURL(blob);
-      setAnimation({ url, src: clip.src });
-      timer = window.setTimeout(finish, clip.ms);
-    }, finish);
+    load(clip.src).then(
+      (blob) => {
+        if (cancelled) return;
+        clearTimeout(timer);
+        url = URL.createObjectURL(blob);
+        setAnimation({ url, src: clip.src });
+        timer = window.setTimeout(finish, clip.ms);
+      },
+      () => {
+        if (!cancelled) finish();
+      },
+    );
     return () => {
       clearTimeout(timer);
       if (url) URL.revokeObjectURL(url);

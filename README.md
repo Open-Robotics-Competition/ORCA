@@ -4,7 +4,9 @@ Offline tournament server for ORC robotics events. This repository is independen
 
 List supported games in `games/seasons.json` with the current season first. The first entry sets the default game and appears first in standalone match selection. After changing the list, rebuild the UI and restart the server. Saved events retain their selected game.
 
-On automatic field displays, Post results plays the outcome GIF once before showing the score breakdown. OVERLOAD and LIFTOFF share the 7.2-second Overload animations. To add a game's own set, put the GIFs in `public` and map the game to its red, blue and tie filenames and durations in milliseconds in `ui/resultAnimation.ts`.
+On automatic field displays, Post results plays the outcome GIF once before showing the score breakdown. The **Animation** toggle beside **Field display** controls playback for all displays and defaults to on when the server starts. Turning it off skips straight to the breakdown, including during playback.
+
+OVERLOAD and LIFTOFF share the 7.2-second Overload animations. To add a game's own set, put the GIFs in `public` and map the game to its red, blue and tie filenames and durations in milliseconds in `ui/resultAnimation.ts`.
 
 ## Delivery plan
 
