@@ -403,11 +403,15 @@ function Audience({ s, timer }: { s: State; timer: string }) {
   if (e?.schedule.length)
     choices.push("Schedule & rankings", "Schedule", "Rankings");
   if (e?.playoff) choices.push(selectionPage);
-  if (e?.playoff?.finalized) choices.push(bracketPage);
+  if (e?.playoff?.started) choices.push(bracketPage);
   if (e?.playoff?.podium) choices.push(resultsPage);
   const selected = choices.includes(view) ? view : "Automatic";
   const board =
-    selected === "Automatic" && e?.playoff ? phase(e.playoff) : selected;
+    selected === "Automatic" && e?.playoff
+      ? e.playoff.started
+        ? phase(e.playoff)
+        : selectionPage
+      : selected;
   const stage =
     selected === "Match preview"
       ? "preview"
