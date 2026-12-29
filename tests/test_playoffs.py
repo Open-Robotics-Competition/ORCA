@@ -49,6 +49,28 @@ class PlayoffTests(unittest.TestCase):
         self.send("select_alliances")
         self.assertEqual(self.info()["count"], 7)
 
+    def test_start_locks_selection(self):
+        self.send("select_alliances")
+        for _ in range(8):
+            self.send("accept", robot=self.info()["available"][0])
+        pairs = self.info()["pairs"]
+        self.send("finalize_alliances")
+        self.send("configure", kind="double", extended=False, bronze=False)
+        self.send("cancel_bracket")
+        self.assertFalse(self.info()["finalized"])
+        self.assertEqual(self.info()["pairs"], pairs)
+        self.assertEqual(restore(backup(self.t.event))["playoff"], self.t.event["playoff"])
+        self.send("undo")
+        self.assertEqual(self.info()["pairs"], pairs[:-1])
+        self.send("accept", robot=pairs[-1][1])
+        self.send("finalize_alliances")
+        self.assertEqual(self.info()["kind"], "double")
+        self.send("start_bracket")
+        for action in ("cancel_bracket", "cancel_selection", "undo", "configure", "correct", "inspect"):
+            with self.assertRaises(ValueError):
+                self.send(action, number=1, id="TEAMA-1", status="Failed",
+                          kind="single", extended=True, bronze=True)
+
     def test_selection(self):
         self.send("select_alliances")
         a,b = self.info()["available"][:2]

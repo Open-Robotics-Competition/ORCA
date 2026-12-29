@@ -53,17 +53,22 @@ export function Selection({ e, send }: Props) {
     <>
       <div className="strip">
         <b>
-          {p.finalized
-            ? "Alliances finalized"
-            : p.full
-              ? "Ready to finalize"
-              : p.captain
-                ? "Selecting for A" +
-                  (p.pairs.length + 1) +
-                  " · " +
-                  id(e, p.captain)
-                : "No remaining captain"}
+          {p.started
+            ? "Alliances locked"
+            : p.finalized
+              ? "Ready to start bracket"
+              : p.full
+                ? "Ready to finalize"
+                : p.captain
+                  ? "Selecting for A" +
+                    (p.pairs.length + 1) +
+                    " · " +
+                    id(e, p.captain)
+                  : "No remaining captain"}
         </b>
+        {p.finalized && !p.started && (
+          <button onClick={() => send("cancel_bracket")}>Edit alliances</button>
+        )}
         {!p.finalized && (
           <>
             <button
@@ -253,13 +258,8 @@ export function BracketControl({ e, send }: Props) {
                 </select>
               </label>
             )}
-            <button
-              className="go"
-              onClick={() =>
-                confirm("Start this bracket and lock its settings?") &&
-                send("start_bracket")
-              }
-            >
+            <button onClick={() => send("cancel_bracket")}>Cancel</button>
+            <button className="go" onClick={() => send("start_bracket")}>
               Start bracket
             </button>
           </div>
@@ -268,7 +268,9 @@ export function BracketControl({ e, send }: Props) {
             {p.extended && p.kind === "double"
               ? "The lower bracket winner must win twice in the final. "
               : ""}
-            Tied matches are replayed.
+            Tied matches are replayed. Cancel to return to alliance selection.
+            Starting the bracket locks qualifications, alliances and bracket
+            settings.
           </p>
         </div>
         <Bracket e={e} />

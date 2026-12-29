@@ -199,6 +199,12 @@ def view(e):
                 rows=rows, podium=podium)
 
 
+def configure(p, cmd):
+    require(cmd["kind"] in TIE_RULE and type(cmd["extended"]) is bool and type(cmd["bronze"]) is bool)
+    p.update(kind=cmd["kind"], extended=cmd["extended"],
+             bronze=cmd["bronze"] and cmd["kind"]=="single" and p["count"]>=4)
+
+
 def change(e, cmd):
     action = cmd["action"]
     p = deepcopy(e.get("playoff"))
@@ -227,11 +233,13 @@ def change(e, cmd):
             else:
                 p.pop("initial_count", None)
             p["count"] = info["count"]
+            if p["count"] < 4:
+                p["bronze"] = False
     elif not p["started"]:
-        if action == "configure":
-            require(cmd["kind"] in TIE_RULE and type(cmd["extended"]) is bool and type(cmd["bronze"]) is bool)
-            p.update(kind=cmd["kind"], extended=cmd["extended"],
-                     bronze=cmd["bronze"] and cmd["kind"]=="single" and p["count"]>=4)
+        if action == "cancel_bracket":
+            p["finalized"] = False
+        elif action == "configure":
+            configure(p, cmd)
         else:
             require(action=="start_bracket")
             p["started"] = True
@@ -255,9 +263,9 @@ def restore_playoff(e, raw):
     for action,n in raw["actions"]:
         require(action in ("accept","decline","drop","solo"))
         p = e["playoff"] = change(e,dict(action=action,robot=n))
+    configure(p, raw)
     if raw["finalized"]:
-        e["playoff"] = change(e,dict(action="finalize_alliances"))
-        p = e["playoff"] = change(e,dict(raw,action="configure"))
+        p = e["playoff"] = change(e,dict(action="finalize_alliances"))
     if raw["started"]:
         p = e["playoff"] = change(e,dict(action="start_bracket"))
     for key, _, _ in topology(p):
