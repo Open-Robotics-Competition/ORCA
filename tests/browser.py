@@ -96,14 +96,17 @@ def check_playoffs(a, field, double):
         assert member.evaluate("g => g.getBBox().width <= 478 && g.getBBox().height < 59")
     field.screenshot(path="test-results/alliances-full.png")
     click_without_dialog(a, "Finalize alliances")
-    expect(a.locator(".bracket")).to_contain_text("BRACKET PREVIEW")
+    heading = a.locator(".bracket > text").first
+    expect(heading).to_have_text(f"BRACKET PREVIEW - {8 if double else 9} MATCHES")
     if double:
         a.get_by_label("Format").select_option("double")
+        expect(heading).to_have_text("BRACKET PREVIEW - 13 MATCHES")
         expect(a.locator(".bracket")).to_contain_text("M11")
         expect(a.locator(".bracket")).not_to_contain_text("M12")
         expect(a.locator(".bracket")).not_to_contain_text("BYE")
     else:
         a.get_by_label("Third place").select_option("1")
+        expect(heading).to_have_text("BRACKET PREVIEW - 10 MATCHES")
         expect(a.locator(".bracket")).to_contain_text("P3")
     expect(field.locator(".draft-board")).to_be_visible()
     expect(field.locator(".bracket")).to_have_count(0)

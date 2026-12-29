@@ -147,7 +147,9 @@ export function Bracket({ e }: { e: Tournament }) {
       aria-label="Elimination bracket"
     >
       <text x="30" y="57" fontSize="53">
-        {p.started ? "ELIMINATION BRACKET" : "BRACKET PREVIEW"}
+        {p.started
+          ? "ELIMINATION BRACKET"
+          : `BRACKET PREVIEW - ${p.rows.length} ${p.rows.length === 1 ? "MATCH" : "MATCHES"}`}
       </text>
       <text x="1660" y="52" fontSize="36" fill="#ffcc00" textAnchor="middle">
         ALLIANCES
