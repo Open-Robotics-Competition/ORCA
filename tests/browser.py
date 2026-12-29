@@ -23,6 +23,13 @@ def check(url, browser):
     a.get_by_label("Increase red Goals").click()
     expect(field.locator(".red strong")).to_have_text("3")
     a.screenshot(path="test-results/control.png")
+    for width, height in [(1920, 939), (1280, 720), (1280, 800)]:
+        field.set_viewport_size({"width": width, "height": height})
+        clock = field.locator(".running .clock")
+        size = clock.evaluate("el => parseFloat(getComputedStyle(el).fontSize)")
+        assert abs(size - 1.5 * min(width * 0.13, height * 0.21)) < 0.1
+        logo = field.locator(".running img").bounding_box()
+        assert logo["y"] + logo["height"] <= height
     field.screenshot(path="test-results/field.png")
     b.close()
     expect(a.get_by_role("status")).to_have_count(0)

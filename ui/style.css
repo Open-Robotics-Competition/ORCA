@@ -406,8 +406,14 @@ footer button:first-child {
 }
 .running .clock,
 .countdown .clock {
-  font-size: min(13vw, 21vh);
   padding: 0.08em 0.28em;
+}
+.running .clock {
+  font-size: min(19.5vw, 31.5vh);
+  line-height: 1.1;
+}
+.countdown .clock {
+  font-size: min(13vw, 21vh);
 }
 .running .teams,
 .countdown .teams {
