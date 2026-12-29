@@ -440,7 +440,7 @@ function Audience({ s, timer }: { s: State; timer: string }) {
       ) : stage === "idle" ? (
         <div className="standby">
           {brand}
-          <p>Waiting for a match</p>
+          <p>Waiting for setup</p>
         </div>
       ) : stage === "countdown" ? (
         <div className="count">{timer}</div>
