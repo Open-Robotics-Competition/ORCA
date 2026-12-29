@@ -300,19 +300,19 @@ function Audience({ s, timer }: { s: State; timer: string }) {
           ))}
           <aside>
             <div>TEST MATCH · Q1</div>
-            <div className="clock">
-              {stage === "running" || stage === "countdown"
-                ? timer
-                : stage === "results"
-                  ? s.scores!.red.total === s.scores!.blue.total
-                    ? "TIE"
-                    : s.scores!.red.total > s.scores!.blue.total
-                      ? "RED WINS"
-                      : "BLUE WINS"
-                  : stage === "calculating"
-                    ? "CALCULATING"
-                    : "PREVIEW"}
-            </div>
+            {stage !== "preview" && (
+              <div className="clock">
+                {stage === "running" || stage === "countdown"
+                  ? timer
+                  : stage === "results"
+                    ? s.scores!.red.total === s.scores!.blue.total
+                      ? "TIE"
+                      : s.scores!.red.total > s.scores!.blue.total
+                        ? "RED WINS"
+                        : "BLUE WINS"
+                    : "CALCULATING"}
+              </div>
+            )}
             {logo(s.game)}
           </aside>
         </>

@@ -418,6 +418,25 @@ footer button:first-child {
   height: 38vh;
   object-fit: contain;
 }
+.preview aside {
+  font-size: 6vmin;
+  width: 100%;
+  grid-template-columns: 100%;
+}
+.preview .logo {
+  width: min(40vw, 90vh);
+  height: 76vh;
+}
+.preview section {
+  padding-top: 20vh;
+  justify-content: center;
+}
+.preview .teams {
+  display: grid;
+  gap: 15vh;
+  font-size: min(6.5vw, 16vh);
+  line-height: 1;
+}
 .results section {
   padding-top: 8vh;
 }

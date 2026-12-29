@@ -16,7 +16,8 @@ def check(url, browser):
     expect(a.get_by_role("status")).to_contain_text("(2)")
     a.screenshot(path="test-results/lobby.png")
     a.get_by_text("Open preview").first.click()
-    expect(field.locator(".clock")).to_have_text("PREVIEW")
+    expect(field.locator(".preview")).to_be_visible()
+    expect(field.locator(".clock")).to_have_count(0)
     b.get_by_text("Start match").click()
     expect(a.get_by_text("End match")).to_be_visible()
     a.get_by_label("Increase red Goals").click()
@@ -26,7 +27,8 @@ def check(url, browser):
     b.close()
     expect(a.get_by_role("status")).to_have_count(0)
     field.get_by_label("Display view").select_option("Match preview")
-    expect(field.locator(".clock")).to_have_text("PREVIEW")
+    expect(field.locator(".preview")).to_be_visible()
+    expect(field.locator(".clock")).to_have_count(0)
     field.get_by_label("Display view").select_option("Automatic")
     expect(field.locator(".red strong")).to_have_text("3")
     field.reload()
@@ -38,6 +40,17 @@ def check(url, browser):
     field.screenshot(path="test-results/result.png")
     a.get_by_text("Finish test").click()
     a.get_by_text("Open preview").last.click()
+    expect(field.locator(".preview img")).to_have_attribute("alt", "OVERLOAD")
+    for width, height in [(1920, 939), (1280, 720)]:
+        field.set_viewport_size({"width": width, "height": height})
+        logo = field.locator(".preview img").bounding_box()
+        assert logo["height"] >= 0.75 * height
+        assert logo["y"] + logo["height"] <= height
+        red = field.locator(".red .teams").bounding_box()
+        blue = field.locator(".blue .teams").bounding_box()
+        assert red["x"] + red["width"] < logo["x"]
+        assert blue["x"] > logo["x"] + logo["width"]
+        field.screenshot(path=f"test-results/preview-{width}.png")
     a.get_by_label("Scale 1 blue").click()
     expect(a.locator(".blue .total")).to_contain_text("15")
     for width, height in [(1536, 723), (768, 1024), (1024, 768)]:
