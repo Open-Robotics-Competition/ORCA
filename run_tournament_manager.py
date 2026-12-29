@@ -6,6 +6,8 @@ import json
 import secrets
 import sqlite3
 import socket
+import subprocess
+import sys
 import time
 from contextlib import suppress
 from pathlib import Path
@@ -280,10 +282,30 @@ app = ProtocolTypeRouter({
 storage = EventStorage()
 
 
-def print_display_links(label, host, port):
+def physical_wifi_addresses():
+    if sys.platform != "win32":
+        return set()
+    # Interface type 71 is IEEE 802.11, independent of the adapter's display name.
+    query = (
+        "Get-NetAdapter -Physical | "
+        "Where-Object { $_.InterfaceType -eq 71 -and $_.Status -eq 'Up' } | "
+        "Get-NetIPAddress -AddressFamily IPv4 | Select-Object -ExpandProperty IPAddress"
+    )
+    try:
+        output = subprocess.check_output(
+            ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", query],
+            stderr=subprocess.DEVNULL, timeout=6, text=True,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    return set(output.split())
+
+
+def print_display_links(label, host, port, recommended=False):
     base = f"http://{host}:{port}"
-    print(f"{label:<12}Control   {base}/control", flush=True)
-    print(f"{'':12}Field     {base}/field", flush=True)
+    note = "  (Recommended)" if recommended else ""
+    print(f"{label:<12}Control   {base}/control{note}", flush=True)
+    print(f"{'':12}Field     {base}/field{note}", flush=True)
 
 
 if __name__ == "__main__":
@@ -297,8 +319,9 @@ if __name__ == "__main__":
         parser.error("Build the frontend first with npm run build")
     print_display_links("ORCA Gen2", "localhost", args.port)
     if args.lan:
+        wifi = physical_wifi_addresses()
         for ip in dict.fromkeys(socket.gethostbyname_ex(socket.gethostname())[2]):
-            print_display_links("Network", ip, args.port)
+            print_display_links("Network", ip, args.port, recommended=ip in wifi)
         print(f"Control pairing code   {LAN_CODE}", flush=True)
     uvicorn.run(app, host="0.0.0.0" if args.lan else "127.0.0.1", port=args.port,
                 ws_max_size=16 * 1024 * 1024, ws_ping_interval=5, ws_ping_timeout=10, access_log=False)
