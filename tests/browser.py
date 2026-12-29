@@ -45,6 +45,12 @@ def check_playoffs(a, field, double):
     expect(a.get_by_text("Declined",exact=True)).to_be_visible()
     for i in range(8):
         if i == 7 and not double:
+            click("Decline")
+            expect(a.get_by_text("Assigned by rank to A8.", exact=False)).to_be_visible()
+            expect(members).to_have_count(16)
+            expect(a.get_by_text("Finalize alliances", exact=True)).to_be_enabled()
+            click("Undo")
+            expect(members).to_have_count(15)
             click("Drop")
             expect(a.get_by_text("Play solo")).to_be_visible()
             click("Drop")

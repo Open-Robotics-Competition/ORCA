@@ -66,6 +66,46 @@ class PlayoffTests(unittest.TestCase):
         self.assertEqual(self.info()["captain"],a)
         self.assertEqual(restore(backup(self.t.event))["playoff"],self.t.event["playoff"])
 
+    def test_declines_force_ranked_pairs_and_undo(self):
+        self.send("select_alliances")
+        for _ in range(6):
+            self.send("accept", robot=self.info()["available"][-1])
+        before = self.info()
+        captain = before["captain"]
+        a, b, c = before["available"]
+        self.send("decline", robot=c)
+        self.send("decline", robot=a)
+        self.assertEqual(self.info()["available"], [b])
+        self.assertEqual(self.info()["pairs"], before["pairs"])
+        self.send("decline", robot=b)
+        self.assertEqual(self.info()["autoSeeds"], [7, 8])
+        self.assertEqual(self.info()["pairs"], before["pairs"] + [[captain, a], [b, c]])
+        self.assertTrue(self.info()["full"])
+        self.send("undo")
+        self.assertEqual(self.info()["pairs"], before["pairs"])
+        self.assertEqual(self.info()["available"], [b])
+        self.send("drop", robot=b)
+        self.assertEqual(self.info()["pairs"][-1], [captain, a])
+        self.assertTrue(self.info()["soloAvailable"])
+        self.send("solo", robot=c)
+        self.send("finalize_alliances")
+        self.assertEqual(restore(backup(self.t.event))["playoff"], self.t.event["playoff"])
+
+    def test_restore_withdrawal_after_last_decline(self):
+        self.send("select_alliances")
+        for _ in range(7):
+            self.send("accept", robot=self.info()["available"][0])
+        captain = self.info()["captain"]
+        partner = self.info()["available"][0]
+        self.send("decline", robot=partner)
+        # Before automatic placement, the operator could drop the last partner.
+        draft = self.t.event["playoff"]
+        draft.update(initial_count=8)
+        draft["actions"].append(["drop", partner])
+        self.assertEqual(restore(backup(self.t.event))["playoff"], draft)
+        self.assertTrue(self.info()["soloAvailable"])
+        self.assertEqual(self.info()["captain"], captain)
+
     def test_last_robot_choice(self):
         self.send("inspect", id="TEAMA-1", status="Failed")
         self.send("select_alliances")

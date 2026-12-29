@@ -57,6 +57,7 @@ export type Playoff = {
   pairs: number[][];
   captain: number | null;
   soloAvailable: boolean;
+  autoSeeds: number[];
   available: number[];
   declined: number[];
   dropped: number[];

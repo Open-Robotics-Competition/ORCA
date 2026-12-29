@@ -28,28 +28,40 @@ def selection(e, p):
     pool = eligible(e)
     count = p.get("initial_count", p["count"])
     pairs, declined, dropped = [], set(), []
-    for action, n in p["actions"]:
+    auto_seeds = []
+    actions = p["actions"]
+    for index, (action, n) in enumerate(actions):
         require(pool and n in pool and len(pairs) < count)
         if action == "drop":
             pool.remove(n)
             dropped.append(n)
             count = min(count, len(pairs) + (len(pool) + 1) // 2)
             require(count >= 2, "At least two alliances are required.")
-            continue
-        if action == "solo":
+        elif action == "solo":
             require(len(pool) == 1 and len(pairs) == count - 1)
             pairs.append([pool.pop()])
-            continue
-        require(n != pool[0] and n not in declined)
-        if action == "accept":
-            pairs.append([pool.pop(0), n])
-            pool.remove(n)
         else:
-            require(action == "decline")
-            declined.add(n)
+            require(n != pool[0] and n not in declined)
+            if action == "accept":
+                pairs.append([pool.pop(0), n])
+                pool.remove(n)
+            else:
+                require(action == "decline")
+                declined.add(n)
+
+        # Older drafts could resolve a blocked selection by dropping a robot.
+        # Honor that recorded withdrawal before deriving the remaining pairs.
+        if index + 1 < len(actions) and actions[index + 1][0] == "drop":
+            continue
+        # Derive forced pairs so Undo reverses the entire placement.
+        if len(pool) >= 2 and all(robot in declined for robot in pool[1:]):
+            while len(pool) >= 2 and len(pairs) < count:
+                pairs.append(pool[:2])
+                del pool[:2]
+                auto_seeds.append(len(pairs))
     captain = pool[0] if pool and len(pairs) < count else None
     return dict(count=count, pairs=pairs, captain=captain, dropped=dropped, declined=sorted(declined),
-                soloAvailable=len(pool) == 1 and len(pairs) == count - 1,
+                autoSeeds=auto_seeds, soloAvailable=len(pool) == 1 and len(pairs) == count - 1,
                 available=[n for n in pool[1:] if n not in declined] if captain else [],
                 full=len(pairs) == count, undo=bool(p["actions"]))
 

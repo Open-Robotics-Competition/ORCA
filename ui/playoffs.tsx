@@ -91,6 +91,12 @@ export function Selection({ e, send }: Props) {
           </>
         )}
       </div>
+      {!!p.autoSeeds?.length && (
+        <p>
+          All remaining partners declined. Assigned by rank to{" "}
+          {p.autoSeeds.map((seed) => "A" + seed).join(", ")}.
+        </p>
+      )}
       {p.soloAvailable && (
         <div className="strip sheet">
           <b>{id(e, p.captain)} is the last unpaired robot.</b>
@@ -111,12 +117,6 @@ export function Selection({ e, send }: Props) {
             <span>Dropping would leave fewer than two alliances.</span>
           )}
         </div>
-      )}
-      {!p.full && !p.soloAvailable && !p.available.length && (
-        <p>
-          No eligible partner remains. Undo a decision or cancel selection to
-          return to qualifications.
-        </p>
       )}
       <div className="draft-grid">
         <div className="seed-list">
