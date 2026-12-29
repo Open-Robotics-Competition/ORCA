@@ -3,6 +3,7 @@ import argparse
 import asyncio
 import json
 import secrets
+import sqlite3
 import socket
 import time
 from contextlib import suppress
@@ -16,7 +17,9 @@ from django.core.asgi import get_asgi_application
 from django.urls import path, re_path
 from django.http import Http404, HttpResponse
 
-from match import Practice
+from tournament import Tournament
+from qualification import generate
+from events import backup, require
 
 DIST = Path(__file__).resolve().parent / "dist"
 LAN_CODE = secrets.token_hex(4)
@@ -54,7 +57,7 @@ urlpatterns = [
 class Room:
     """All mutations happen synchronously on the ASGI event loop."""
     def __init__(self):
-        self.practice = Practice()
+        self.tournament = None
         self.clients = set()
 
     def notify(self):
@@ -65,7 +68,7 @@ class Room:
         last_sync = 0
         while True:
             now = time.monotonic()
-            if self.practice.advance(now) or now - last_sync >= 3:
+            if self.tournament.advance(now) or now - last_sync >= 3:
                 self.notify()
                 last_sync = now
             await asyncio.sleep(0.025)
@@ -104,7 +107,7 @@ class Display(AsyncWebsocketConsumer):
         while True:
             await self.updated.wait()
             self.updated.clear()
-            state = room.practice.snapshot(time.monotonic(), self.control)
+            state = room.tournament.snapshot(time.monotonic(), self.control)
             if self.control:
                 state["controls"] = sum(c.control for c in room.clients)
             await self.send(text_data=json.dumps(state))
@@ -137,21 +140,44 @@ class Display(AsyncWebsocketConsumer):
             if type(seq) is not int or seq <= self.last_seq:
                 raise ValueError("Duplicate or missing sequence number")
             self.last_seq = seq
-            room.practice.apply(cmd, time.monotonic())
+            tournament = room.tournament
+            tournament.check(cmd)
+            if cmd.get("action") == "export":
+                require(tournament.event and tournament.match.stage == "idle")
+                await self.send(text_data=json.dumps({"backup": backup(tournament.event)}))
+                return
+            generated = None
+            if cmd.get("action") == "generate":
+                event = tournament.event
+                require(event and not event["schedule"] and tournament.match.stage == "idle")
+                require(len(event["robots"]) >= 4, "At least four robots are required.")
+                tournament.busy = True
+                room.notify()
+                try:
+                    generated = await asyncio.to_thread(generate, event["robots"], cmd["mode"],
+                                                        cmd["batches"], cmd["iterations"])
+                finally:
+                    tournament.busy = False
+                    room.notify()
+            tournament.apply(cmd, time.monotonic(), generated)
             room.notify()
-        except (TypeError, ValueError, RecursionError) as error:
+        except (TypeError, ValueError, LookupError, AttributeError, RecursionError, sqlite3.Error) as error:
             self.updated.set()
             await self.send(text_data=json.dumps({"error": str(error)}))
 
 
 async def lifecycle(scope, receive, send):
     await receive()
+    if database != ":memory:":
+        Path(database).parent.mkdir(parents=True, exist_ok=True)
+    room.tournament = Tournament(database)
     task = asyncio.create_task(room.clock())
     await send({"type": "lifespan.startup.complete"})
     await receive()
     task.cancel()
     with suppress(asyncio.CancelledError):
         await task
+    room.tournament.store.db.close()
     await send({"type": "lifespan.shutdown.complete"})
 
 
@@ -163,11 +189,15 @@ app = ProtocolTypeRouter({
 })
 
 
+database = str(DIST.parent / "data" / "events.sqlite3")
+
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="ORCA Gen2 practice server")
+    parser = argparse.ArgumentParser(description="ORCA Gen2 tournament server")
     parser.add_argument("--lan", action="store_true", help="Listen on all IPv4 interfaces")
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--database", default=database)
     args = parser.parse_args()
+    database = args.database
     if not (DIST / "index.html").exists():
         parser.error("Build the frontend first with npm run build")
     print(f"ORCA Gen2   http://localhost:{args.port}", flush=True)
@@ -176,4 +206,4 @@ if __name__ == "__main__":
             print(f"Network     http://{ip}:{args.port}")
         print(f"Control pairing code   {LAN_CODE}", flush=True)
     uvicorn.run(app, host="0.0.0.0" if args.lan else "127.0.0.1", port=args.port,
-                ws_max_size=4096, ws_ping_interval=5, ws_ping_timeout=10, access_log=False)
+                ws_max_size=16 * 1024 * 1024, ws_ping_interval=5, ws_ping_timeout=10, access_log=False)

@@ -1,0 +1,174 @@
+"""SQLite event records and portable qualification backups."""
+import csv
+import io
+import json
+import re
+import sqlite3
+from datetime import date
+from uuid import uuid4
+
+from games import LIMITS
+from qualification import result
+
+STATUSES = ("Pending", "Passed", "Failed", "Reinspection")
+
+
+def require(condition, message="Action unavailable at this stage."):
+    if not condition:
+        raise ValueError(message)
+
+
+def text(value, length, optional=False):
+    require(isinstance(value, str), "Expected text.")
+    value = value.strip()
+    require((optional or value) and len(value) <= length, f"Expected up to {length} characters.")
+    return value
+
+
+def robot(data):
+    identity = text(data["id"], 7)
+    require(re.fullmatch("[A-Za-z0-9]{5}-[0-9]", identity), "Use five letters or digits and one digit, e.g. SPACE-1.")
+    status = data.get("status", "Pending")
+    require(status in STATUSES, "Unknown inspection status.")
+    return dict(id=identity.upper(), team=text(data["team"], 30), name=text(data["name"], 15),
+                status=status)
+
+
+def roster(rows):
+    robots = [robot(row) for row in rows]
+    require(len({r["id"] for r in robots}) == len(robots), "Duplicate robot ID in this event.")
+    names = {}
+    for r in robots:
+        require(names.setdefault(r["id"][:5], r["team"]) == r["team"],
+                "Robots with the same team ID must share a team name.")
+    return robots
+
+
+def samples(count):
+    require(type(count) == int and count >= 4, "At least four robots are required.")
+    rows = []
+    for i in range(1, count + 1):
+        name, n = "", i
+        while n:
+            n, rem = divmod(n - 1, 26)
+            name = chr(65 + rem) + name
+        rows.append(dict(id=("TEAM" + name)[-5:] + "-1", team="TEAM " + name,
+                         name="Robot " + name, status="Passed"))
+    return roster(rows)
+
+
+def metadata(data):
+    require(data["game"] in LIMITS, "Choose a game.")
+    return dict(name=text(data["name"], 100), game=data["game"],
+                date=date.fromisoformat(data["date"]).isoformat(),
+                location=text(data.get("location", ""), 150, True),
+                description=text(data.get("description", ""), 2000, True),
+                eventId=text(data.get("eventId", ""), 100, True))
+
+
+def create(data):
+    test = data.get("test") is True
+    return dict(uid=uuid4().hex, **metadata(data), test=test,
+                robots=samples(data["count"]) if test else [],
+                draft=None, metrics=None, schedule=[], active=None)
+
+
+def backup(event):
+    # Draft assignments never leave the server, even through a backup.
+    return dict(version=1, event={k:v for k,v in event.items()
+                                 if k not in ("draft", "metrics", "active")})
+
+
+def validate_result(game, outcome):
+    if outcome is None:
+        return None
+    scores = outcome["scores"]
+    if scores is None:
+        return dict(scores=None, red=int(outcome["red"]), blue=int(outcome["blue"]),
+                    rp={s:int(outcome["rp"][s]) for s in ("red","blue")})
+    limits = LIMITS[game]
+    require(set(scores) == {"red","blue"})
+    for values in scores.values():
+        require(set(values) == set(limits), "Score fields do not match the selected game.")
+        for key, value in values.items():
+            require(type(value) == int and 0 <= value <= (limits[key] or 9999), "Invalid score.")
+    for key in limits:
+        if key.endswith("_owned"):
+            require(sum(row[key] for row in scores.values()) <= 1, "Conflicting scale owners.")
+    return result(game, scores)
+
+
+def restore(bundle):
+    require(bundle["version"] == 1, "Unsupported event backup version.")
+    data = bundle["event"]
+    event = create(dict(data, test=False))
+    event["test"] = data["test"] is True
+    event["robots"] = roster(data["robots"])
+    for m in data["schedule"]:
+        ids = m["red"] + m["blue"]
+        require(len(m["red"]) == len(m["blue"]) == 2 and len(set(ids)) == 4 and
+                all(type(i) == int and 1 <= i <= len(event["robots"]) for i in ids)
+                and all(type(i) == int and i in ids for i in m["surrogates"]), "Invalid match assignments.")
+        event["schedule"].append(dict(red=m["red"], blue=m["blue"], surrogates=m["surrogates"],
+                                      batch=int(m["batch"]), result=validate_result(event["game"], m["result"])))
+    return event
+
+
+def legacy(data):
+    """Import the desktop CSV pair, assigning provisional IDs when none exist."""
+    def rows(key):
+        return csv.DictReader(io.StringIO(data[key].lstrip("\ufeff")))
+
+    robots, numbers, schedule = [], {}, []
+    for i, row in enumerate(rows("teamsText"), 1):
+        require(row["eventID"] not in numbers, "Duplicate legacy event ID.")
+        numbers[row["eventID"]] = i
+        robots.append(dict(id=row.get("robotID") or f"L{i:04}-1",
+                           team=row["name"], name=row.get("robotName") or f"Robot {i}"))
+    require(robots, "Select the original team_list.txt.")
+    for row in rows("scheduleText"):
+        outcome = None
+        if row["played"].lower() in ("true", "1"):
+            scores = {}
+            for side in ("red","blue"):
+                raw = row.get(side + "_breakdown") or ""
+                scores[side] = {k:int(v) for k,v in (item.split(":") for item in raw.split(";") if item)}
+            outcome = dict(scores=scores if all(scores.values()) else None,
+                           red=row["red_score"], blue=row["blue_score"],
+                           rp=dict(red=row["red_rp"], blue=row["blue_rp"]))
+        schedule.append(dict(red=[numbers[row["red_team_1"]], numbers[row["red_team_2"]]],
+                             blue=[numbers[row["blue_team_1"]], numbers[row["blue_team_2"]]],
+                             surrogates=[numbers[i] for i in row["surrogate_team_ids"].split(";") if i],
+                             batch=row["batch"] or 0, result=outcome))
+    return restore(dict(version=1, event=dict(data, robots=robots, schedule=schedule)))
+
+
+class Store:
+    def __init__(self, path):
+        self.db = sqlite3.connect(path)
+        self.db.execute("CREATE TABLE IF NOT EXISTS events (uid TEXT PRIMARY KEY, body TEXT, updated INTEGER)")
+        self.db.execute("CREATE TABLE IF NOT EXISTS current (slot INTEGER PRIMARY KEY, uid TEXT)")
+
+    def load(self, uid=None):
+        if uid is None:
+            row = self.db.execute("SELECT uid FROM current").fetchone()
+            if not row or not row[0]:
+                return None
+            uid = row[0]
+        row = self.db.execute("SELECT body FROM events WHERE uid=?", (uid,)).fetchone()
+        require(row, "Event not found.")
+        return json.loads(row[0])
+
+    def list(self):
+        return [dict(uid=u, name=n, date=d, game=g, test=bool(t)) for u,n,d,g,t in self.db.execute(
+            """SELECT uid,json_extract(body,'$.name'),json_extract(body,'$.date'),
+               json_extract(body,'$.game'),json_extract(body,'$.test') FROM events ORDER BY updated DESC""")]
+
+    def save(self, event):
+        import time
+        uid = event and event["uid"]
+        with self.db:
+            if event:
+                self.db.execute("INSERT OR REPLACE INTO events VALUES (?,?,?)",
+                                (uid, json.dumps(event), time.time_ns()))
+            self.db.execute("INSERT OR REPLACE INTO current VALUES (1,?)", (uid,))

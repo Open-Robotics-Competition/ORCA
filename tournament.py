@@ -1,0 +1,170 @@
+"""One active local event, with independent practice and qualification runs."""
+import random
+import time
+from copy import deepcopy
+
+from events import Store, create, legacy, metadata, require, restore, roster, samples, STATUSES
+from games import simulate
+from match import Practice
+from qualification import rankings, result
+
+
+class Tournament:
+    def __init__(self, path):
+        self.store = Store(path)
+        self.event = self.store.load()
+        self.saved = self.store.list()
+        self.match = Practice()
+        self.number = None
+        self.editing = False
+        self.busy = False
+        if self.event and self.event["active"]:
+            active = self.event["active"]
+            self.number = active["number"]
+            self.editing = active["editing"]
+            self.match.game = self.event["game"]
+            self.match.scores = active["scores"]
+            # Interrupted runs require operator review before anything is published.
+            self.match.stage = active["stage"] if active["stage"] in ("preview","results") else "calculating"
+
+    def advance(self, now):
+        return self.match.advance(now)
+
+    def check(self, cmd):
+        require(not self.busy, "Schedule generation is in progress.")
+        require(cmd.get("run") == self.match.run and cmd.get("stage") == self.match.stage and
+                (cmd.get("action") == "adjust" or cmd.get("revision") == self.match.revision),
+                "The event changed. Check the current display and try again.")
+
+    def apply(self, cmd, now, generated=None):
+        self.advance(now)
+        self.check(cmd)
+        # Commit before publishing. A rejected command cannot leave partial edits.
+        previous = self.event, self.match, self.number, self.editing
+        self.match = deepcopy(self.match)
+        try:
+            self.dispatch(cmd, now, generated)
+            if self.match.revision == previous[1].revision:
+                self.match.revision += 1
+            if self.event is not previous[0] or self.number or previous[2]:
+                if self.event:
+                    self.event = dict(self.event, active=dict(number=self.number, editing=self.editing,
+                        scores=self.match.scores, stage=self.match.stage) if self.number else None)
+                self.store.save(self.event)
+                self.saved = self.store.list()
+        except Exception:
+            self.event, self.match, self.number, self.editing = previous
+            raise
+
+    def dispatch(self, cmd, now, generated):
+        action, m, e = cmd["action"], self.match, self.event
+        if m.stage != "idle":
+            if self.number:
+                require(action != "simulate" or e["test"], "Simulation is restricted to test events.")
+                require(action != "end" or e["test"], "Official matches run to time.")
+                require(not self.editing or action not in ("start", "reset"))
+                if action in ("save", "exit"):
+                    require(m.stage in ("preview","calculating","results"))
+                    if action == "save":
+                        require(m.stage != "preview")
+                        rows = e["schedule"].copy()
+                        rows[self.number-1] = dict(rows[self.number-1], result=result(m.game, m.scores))
+                        self.event = dict(e, schedule=rows)
+                    m.reset("idle")
+                    self.number, self.editing = None, False
+                    return
+            m.apply(cmd, now)
+            return
+
+        if action == "create":
+            m.apply(cmd, now)
+            return
+        if not e:
+            if action == "new":
+                self.event = create(cmd)
+            elif action == "open":
+                require(isinstance(cmd["uid"], str))
+                self.event = self.store.load(cmd["uid"])
+            elif action == "import":
+                self.event = restore(cmd["bundle"]) if "bundle" in cmd else legacy(cmd)
+            else:
+                raise ValueError("Open an event first.")
+            m.reset("idle")
+            return
+        rows, robots = e["schedule"], e["robots"]
+        if action == "close":
+            self.event = None
+            m.reset("idle")
+        elif action == "details":
+            updated = metadata(cmd)
+            require(not rows or updated["game"] == e["game"])
+            self.event = dict(e, **updated)
+        elif action == "inspect":
+            require(cmd["status"] in STATUSES and any(r["id"] == cmd["id"] for r in robots))
+            self.event = dict(e, robots=[dict(r,status=cmd["status"]) if r["id"] == cmd["id"] else r
+                                         for r in robots])
+        elif action == "roster":
+            require(not rows, "The finalized schedule locks robot assignments.")
+            self.event = dict(e, robots=roster(cmd["robots"]), draft=None, metrics=None)
+        elif action == "generate":
+            require(not rows and generated)
+            self.event = dict(e, draft=generated[0], metrics=generated[1])
+        elif action == "finalize":
+            require(not rows and e["draft"])
+            self.event = dict(e, schedule=e["draft"], draft=None)
+        elif action in ("run", "correct"):
+            number = cmd["number"]
+            require(type(number) == int and 1 <= number <= len(rows))
+            old = rows[number-1]["result"]
+            self.number, self.editing = number, action == "correct"
+            m.game = e["game"]
+            m.reset("calculating" if self.editing else "preview")
+            if self.editing:
+                require(old and old["scores"], "No saved score breakdown for this match.")
+                m.scores = old["scores"]
+        elif action == "remaining":
+            require(rows and e["test"], "Only test events support simulation.")
+            self.event = dict(e, schedule=[r if r["result"] else
+                dict(r, result=result(e["game"], simulate(e["game"], random))) for r in rows])
+        else:
+            raise ValueError("Unknown event action.")
+
+    def snapshot(self, now, control):
+        state = self.match.snapshot(now, control)
+        state.update(number=self.number, editing=self.editing, event=None, busy=self.busy)
+        if control:
+            state["saved"] = self.saved
+        e = self.event
+        if e:
+            robots = e["robots"]
+            schedule = e["schedule"]
+            table = rankings(robots, schedule)
+            # Never expose draft assignments or unpublished scores in event views.
+            public = {k:e[k] for k in ("uid","game","name","test","date")}
+            public["robots"] = robots if control else [
+                {k:r[k] for k in ("id","team","name")} for r in robots]
+            public["schedule"] = [dict(red=r["red"], blue=r["blue"], surrogates=r["surrogates"],
+                result=dict(red=r["result"]["red"],blue=r["result"]["blue"],
+                            editable=bool(r["result"]["scores"])) if r["result"] else None)
+                for r in schedule]
+            public["rankings"] = table
+            if control:
+                public.update({k:e[k] for k in ("location","description","eventId","metrics")})
+            state["event"] = public
+        if self.match.stage != "idle":
+            if self.number:
+                row = schedule[self.number-1]
+            else:
+                robots = samples(4)
+                row = dict(red=[1,2],blue=[3,4],surrogates=[],result=None)
+                schedule = [row]
+                table = rankings(robots, schedule)
+            before = {r["number"]:r["rank"] for r in table}
+            after = before
+            if self.match.stage == "results":
+                outcome = result(self.match.game, self.match.scores)
+                after = {r["number"]:r["rank"] for r in rankings(robots, schedule, self.number or 1, outcome)}
+            state["lineup"] = {side:[dict(id=robots[i-1]["id"],team=robots[i-1]["team"],
+                name=robots[i-1]["name"],rank=before[i],newRank=after[i],surrogate=i in row["surrogates"])
+                for i in row[side]] for side in ("red","blue")}
+        return state

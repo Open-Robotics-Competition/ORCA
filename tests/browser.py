@@ -130,7 +130,7 @@ if __name__ == "__main__":
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
-    server = subprocess.Popen([sys.executable, "run_tournament_manager.py", "--port", str(port)], cwd=root)
+    server = subprocess.Popen([sys.executable, "run_tournament_manager.py", "--port", str(port), "--database", ":memory:"], cwd=root)
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(channel="msedge", headless=True)
