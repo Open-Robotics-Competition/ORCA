@@ -41,3 +41,27 @@ def match_subscores(scores):
 
 def solo_subscores(scores):
 	return match_subscores(scores)
+
+
+def distribute_scores(scores, rng):
+    """Populate a fresh score sheet from a single field-wide block supply."""
+    destinations = [(row, key) for row in scores.values()
+                    for key in ("scale1_blocks", "scale2_blocks", "scale3_blocks", "ground")]
+    for _ in range(rng.randint(36, 56)):
+        row, key = rng.choice(destinations)
+        row[key] += 1
+
+    for scale in SCALES:
+        key = scale + "_blocks"
+        red, blue = scores["red"], scores["blue"]
+        if red[key] == blue[key]:
+            continue  # Equal loads leave the scale neutral.
+        leader, trailer = (red, blue) if red[key] > blue[key] else (blue, red)
+        owner = trailer if rng.random() < 0.20 else leader
+        owner[scale + "_owned"] = 1
+
+    for row in scores.values():
+        row["walls"] = rng.randint(0, 4)
+        if rng.random() < 0.15:
+            foul = "minor_foul" if rng.random() < 0.80 else "major_foul"
+            row[foul] = 1

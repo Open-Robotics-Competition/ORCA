@@ -2,7 +2,7 @@
 import random
 from uuid import uuid4
 
-from games import LIMITS, blank, summarize
+from games import LIMITS, blank, simulate, summarize
 
 COUNTDOWN = 1.5
 DURATION = 120
@@ -86,14 +86,7 @@ class Practice:
         elif action in ("adjust", "set") and self.stage in ("preview", "running", "calculating"):
             self.edit(cmd)
         elif action == "simulate" and self.stage in ("preview", "running"):
-            for side in self.scores:
-                for key, limit in LIMITS[self.game].items():
-                    if not key.endswith("_owned"):
-                        bound = limit or (2 if "foul" in key else 40)
-                        self.edit(dict(action="set", side=side, key=key, value=random.randint(0, bound)))
-            for key in LIMITS[self.game]:
-                if key.endswith("_owned"):
-                    self.edit(dict(key=key, side=random.choice(["red", "blue", "neutral"])))
+            self.scores = simulate(self.game, random)
             self.stage = "calculating"
         else:
             raise ValueError("Action unavailable at this stage")

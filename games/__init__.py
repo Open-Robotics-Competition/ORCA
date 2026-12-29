@@ -27,3 +27,14 @@ def summarize(game, scores):
         for side, other in (("red", "blue"), ("blue", "red"))
         for row in [scores[side]]
     }
+
+
+def simulate(game, rng):
+    scores = blank(game)
+    if game == "OVERLOAD":
+        overload.distribute_scores(scores, rng)
+    else:
+        for row in scores.values():
+            for key, limit in LIMITS[game].items():
+                row[key] = rng.randint(0, limit or (2 if key in FOULS else 40))
+    return scores
