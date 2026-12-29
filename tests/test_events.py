@@ -40,7 +40,7 @@ class EventTests(unittest.TestCase):
             sizes = Counter()
             for robot in robots:
                 prefix, digit = robot["id"].split("-")
-                self.assertEqual(robot["team"], prefix)
+                self.assertEqual(robot["team"], f"Team {prefix}")
                 self.assertEqual(robot["name"], f"{prefix} Robot {digit}")
                 self.assertEqual(robot["status"], "Passed")
                 sizes[prefix] += 1

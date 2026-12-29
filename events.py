@@ -74,7 +74,7 @@ def samples(count, rng=None):
         used.add(prefix)
         size = rng.randint(2, 3) if rng.random() < 0.30 else 1
         for digit in rng.sample(range(10), min(size, count - len(rows))):
-            rows.append(dict(id=f"{prefix}-{digit}", team=prefix,
+            rows.append(dict(id=f"{prefix}-{digit}", team=f"Team {prefix}",
                              name=f"{prefix} Robot {digit}", status="Passed"))
     return roster(rows)
 

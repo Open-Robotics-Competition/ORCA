@@ -314,7 +314,7 @@ def check(url, browser):
     expect(cards.locator(".record, small")).to_have_count(0)
     for card in cards.all():
         prefix, digit = card.locator("div").first.inner_text().split("-")
-        expect(card.locator("span")).to_have_text([prefix, f"{prefix} Robot {digit}"])
+        expect(card.locator("span")).to_have_text([f"Team {prefix}", f"{prefix} Robot {digit}"])
     assert cards.last.bounding_box()["y"] + cards.last.bounding_box()["height"] < field.locator(".calculating-label").bounding_box()["y"]
     field.screenshot(path="test-results/calculating.png")
     a.get_by_text("Post results").click()
