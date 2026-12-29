@@ -590,7 +590,7 @@ if __name__ == "__main__":
         port = sock.getsockname()[1]
     directory = tempfile.TemporaryDirectory()
     launcher = [sys.argv[1]] if len(sys.argv) == 2 else [sys.executable, "run_tournament_manager.py"]
-    server = subprocess.Popen([*launcher, "--port", str(port)],
+    server = subprocess.Popen([*launcher, "--no-lan", "--port", str(port)],
                               cwd=root, env=dict(os.environ, LOCALAPPDATA=directory.name))
     try:
         with sync_playwright() as p:

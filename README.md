@@ -80,7 +80,7 @@ After installing the development dependencies below, run `.\build_app.ps1` from 
 
 The default output is `..\release\TournamentManager\TournamentManager.exe`. Distribute the entire TournamentManager folder together. Event databases stay outside the release.
 
-Run `.\TournamentManager.exe` from the release folder, optionally with `--lan` or `--port 8080`. Open the links printed in the console. The target computer does not need Python or Node.js.
+Double-click `TournamentManager.exe` on a trusted private event network. The standalone app enables LAN access by default and prints control and field links for each address. Use the recommended Wi-Fi links on other devices connected to that network. Remote controls require the printed pairing code. Field displays are read-only and require no code. Run `.\TournamentManager.exe --no-lan` for local-only access or use `--port 8080` to change the port. The target computer does not need Python or Node.js.
 
 The script refuses to overwrite a release. Use `.\build_app.ps1 -OutputDirectory ..\release-next` for another build. Use `-Python` to specify an interpreter other than `.venv\Scripts\python.exe`.
 

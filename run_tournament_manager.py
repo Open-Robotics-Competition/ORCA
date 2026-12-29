@@ -310,7 +310,9 @@ def print_display_links(label, host, port, recommended=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="ORCA Gen2 tournament server")
-    parser.add_argument("--lan", action="store_true", help="Listen on all IPv4 interfaces")
+    parser.add_argument("--lan", action=argparse.BooleanOptionalAction,
+                        default=bool(getattr(sys, "frozen", False)),
+                        help="Listen on all IPv4 interfaces (default in the standalone app)")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--database")
     args = parser.parse_args()
@@ -320,8 +322,14 @@ if __name__ == "__main__":
     print_display_links("ORCA Gen2", "localhost", args.port)
     if args.lan:
         wifi = physical_wifi_addresses()
-        for ip in dict.fromkeys(socket.gethostbyname_ex(socket.gethostname())[2]):
+        try:
+            addresses = socket.gethostbyname_ex(socket.gethostname())[2]
+        except socket.gaierror:
+            addresses = []
+        for ip in dict.fromkeys([*addresses, *sorted(wifi)]):
             print_display_links("Network", ip, args.port, recommended=ip in wifi)
+        if not addresses and not wifi:
+            print("No network address found. Connect to the event network and restart.", flush=True)
         print(f"Control pairing code   {LAN_CODE}", flush=True)
     uvicorn.run(app, host="0.0.0.0" if args.lan else "127.0.0.1", port=args.port,
                 ws_max_size=16 * 1024 * 1024, ws_ping_interval=5, ws_ping_timeout=10, access_log=False)
