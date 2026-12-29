@@ -31,6 +31,43 @@ function Name({
     </text>
   );
 }
+export function AlliancePair({
+  e,
+  pair,
+  width = 375,
+}: {
+  e: Tournament;
+  pair: (number | null)[];
+  width?: number;
+}) {
+  return (
+    <>
+      {pair.map((n, j) => {
+        const robot = n ? e.robots[n - 1] : null;
+        return (
+          <g key={j} transform={"translate(0 " + (j * 59 - 34) + ")"}>
+            {robot ? (
+              <g className="bracket-robot">
+                <text fontSize="24">{robot.id}</text>
+                <g fontSize="19">
+                  <Name text={robot.name} x={153} y={0} width={width - 153} />
+                  <g fill="#c5cfde">
+                    <Name text={robot.team} x={0} y={26} width={width} />
+                  </g>
+                </g>
+              </g>
+            ) : (
+              <text fontSize="24" y="12">
+                —
+              </text>
+            )}
+          </g>
+        );
+      })}
+    </>
+  );
+}
+
 type Point = [number, number];
 
 // Column and row positions in the upper and lower brackets.
@@ -128,24 +165,9 @@ export function Bracket({ e }: { e: Tournament }) {
           <text fill="#ffcc00" y="9">
             A{i + 1}
           </text>
-          {pair.map((n, j) => {
-            const robot = e.robots[n - 1];
-            return (
-              <g
-                key={n}
-                className="bracket-robot"
-                transform={`translate(52 ${j * 59 - 34})`}
-              >
-                <text fontSize="24">{robot.id}</text>
-                <g fontSize="19">
-                  <Name text={robot.name} x={153} y={0} width={222} />
-                  <g fill="#c5cfde">
-                    <Name text={robot.team} x={0} y={26} width={375} />
-                  </g>
-                </g>
-              </g>
-            );
-          })}
+          <g transform="translate(52 0)">
+            <AlliancePair e={e} pair={pair} />
+          </g>
         </g>
       ))}
       {p.rows.map((m, i) => {

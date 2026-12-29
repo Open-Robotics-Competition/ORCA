@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import type { Tournament, Send, Playoff, ElimMatch } from "./session";
-import { Bracket } from "./bracket";
+import { AlliancePair, Bracket } from "./bracket";
 import "./playoffs.css";
 
 type Props = { e: Tournament; send: Send };
@@ -473,11 +473,9 @@ function SelectionBoard({ e }: { e: Tournament }) {
         {seeds(p).map(([a, b], i) => (
           <div key={i} className={a && !b ? "picking" : ""}>
             ALLIANCE {i + 1}
-            <div>
-              {id(e, a)}
-              <br />
-              {id(e, b)}
-            </div>
+            <svg viewBox="-3 -62 480 124" preserveAspectRatio="xMinYMid meet">
+              <AlliancePair e={e} pair={[a, b]} width={470} />
+            </svg>
           </div>
         ))}
       </div>

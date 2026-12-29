@@ -34,6 +34,8 @@ def check_playoffs(a, field, double):
     click("Alliance selection")
     click("Begin selection")
     expect(field.locator(".draft-board")).to_be_visible()
+    members = field.locator(".draft-board .bracket-robot")
+    expect(members).to_have_count(1)
     click("Decline")
     expect(a.get_by_text("Declined",exact=True)).to_be_visible()
     click("Undo")
@@ -45,8 +47,16 @@ def check_playoffs(a, field, double):
         if i<7:
             expect(a.get_by_text(f"Selecting for A{i+2}",exact=False)).to_be_visible()
         if i==2:
+            expect(members).to_have_count(7)
             field.screenshot(path="test-results/alliances.png")
             a.screenshot(path="test-results/selection.png")
+    expect(members).to_have_count(16)
+    for member in members.all():
+        team_id, robot, team = member.locator("text").all_text_contents()
+        letter = team_id[4]
+        assert (team, robot) == (("W"*30, "W"*15) if letter <= "I" else ("TEAM "+letter, "Robot "+letter))
+        assert member.evaluate("g => g.getBBox().width <= 478 && g.getBBox().height < 59")
+    field.screenshot(path="test-results/alliances-full.png")
     click("Finalize alliances")
     expect(a.locator(".bracket")).to_contain_text("BRACKET PREVIEW")
     if double:
