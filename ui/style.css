@@ -409,6 +409,7 @@ footer button:first-child {
   padding: 0.08em 0.28em;
 }
 .running .clock {
+  padding-inline: 0.16em;
   font-size: min(19.5vw, 31.5vh);
   line-height: 1.1;
 }
