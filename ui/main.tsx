@@ -42,25 +42,13 @@ function Alliance({ s, side, send }: { s: State; side: string; send: Send }) {
   return (
     <section className={"alliance " + side}>
       <header>
-        {s.game === "OVERLOAD" ? (
-          <>
-            <div className="total">
-              Score {score.total} <span>RP {score.rp}</span>
-            </div>
-            <b title={teams[side].join(" / ")}>{side}</b>
-            <Indicators s={s} side={side} />
-          </>
-        ) : (
-          <>
-            <div>
-              <b>{teams[side].join("  /  ").toUpperCase()}</b>
-              <Indicators s={s} side={side} />
-            </div>
-            <div className="total">
-              {score.total} <small>{score.rp} RP</small>
-            </div>
-          </>
-        )}
+        <div>
+          <b>{teams[side].join("  /  ").toUpperCase()}</b>
+          <Indicators s={s} side={side} />
+        </div>
+        <div className="total">
+          {score.total} <small>{score.rp} RP</small>
+        </div>
       </header>
       <fieldset disabled={["countdown", "results"].includes(s.stage)}>
         {Object.entries(score.values)
@@ -166,7 +154,7 @@ function Control({ s, timer, send }: { s: State; timer: string; send: Send }) {
       </main>
     );
   return (
-    <main className={s.game === "OVERLOAD" ? "console wide" : "console"}>
+    <main className="console">
       <div className="matchbar">
         <div>
           {logo(s.game)}
