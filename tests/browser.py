@@ -56,6 +56,12 @@ def check_playoffs(a, field, double):
     click("Decline")
     expect(a.get_by_text("Declined",exact=True)).to_be_visible()
     for i in range(8):
+        if i == 7 and double:
+            click("Drop")
+            expect(a.get_by_text("Play solo")).to_be_visible()
+            click("Drop")
+            expect(a.locator(".seed-list > div")).to_have_count(7)
+            break
         if i == 7 and not double:
             click("Decline")
             expect(a.get_by_text("Assigned by rank to A8.", exact=False)).to_be_visible()
@@ -81,7 +87,8 @@ def check_playoffs(a, field, double):
             expect(members).to_have_count(7)
             field.screenshot(path="test-results/alliances.png")
             a.screenshot(path="test-results/selection.png")
-    expect(members).to_have_count(16)
+    robots = 14 if double else 16
+    expect(members).to_have_count(robots)
     for member in members.all():
         team_id, robot, team = member.locator("text").all_text_contents()
         letter = team_id[4]
@@ -92,7 +99,9 @@ def check_playoffs(a, field, double):
     expect(a.locator(".bracket")).to_contain_text("BRACKET PREVIEW")
     if double:
         a.get_by_label("Format").select_option("double")
-        expect(a.locator(".bracket")).to_contain_text("M13")
+        expect(a.locator(".bracket")).to_contain_text("M11")
+        expect(a.locator(".bracket")).not_to_contain_text("M12")
+        expect(a.locator(".bracket")).not_to_contain_text("BYE")
     else:
         a.get_by_label("Third place").select_option("1")
         expect(a.locator(".bracket")).to_contain_text("P3")
@@ -103,7 +112,8 @@ def check_playoffs(a, field, double):
     click("Start bracket")
     expect(field.locator(".bracket")).to_contain_text("ELIMINATION BRACKET")
     entries = field.locator(".bracket-robot")
-    expect(entries).to_have_count(16)
+    expect(entries).to_have_count(robots)
+    expect(field.locator(".bracket")).not_to_contain_text("BYE")
     field.evaluate("document.fonts.ready")
     field.screenshot(path="test-results/bracket-names.png")
     for entry in entries.all():
@@ -118,7 +128,7 @@ def check_playoffs(a, field, double):
     key = "M1" if double else "QF1"
     click("Run")
     expect(field.locator(".match-id")).to_have_text(key)
-    headings = ["Alliance 1", "Alliance 8"]
+    headings = ["Alliance 4", "Alliance 5"] if double else ["Alliance 1", "Alliance 8"]
     expect(field.locator(".preview .alliance-heading")).to_have_text(headings)
     expect(field.locator(".record,.badges")).to_have_count(0)
     field.screenshot(path="test-results/elim-preview.png")

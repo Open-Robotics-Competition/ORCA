@@ -202,6 +202,24 @@ class PlayoffTests(unittest.TestCase):
                 self.t.store.db.close()
                 self.t = original
 
+    def test_byes_are_unlisted_and_unnumbered(self):
+        for count in range(2, 9):
+            for kind in ("single", "double"):
+                rows, _ = bracket(dict(count=count, kind=kind, bronze=False, extended=False,
+                                       history={}, locked=False))
+                labels = [row["label"] for row in rows]
+                self.assertEqual(len(rows), (count-1) * (2 if kind == "double" else 1))
+                for prefix in ("M", "QF", "SF"):
+                    group = [s for s in labels if s.startswith(prefix)]
+                    self.assertEqual(group, [f"{prefix}{i+1}" for i in range(len(group))])
+                for i, row in enumerate(rows):
+                    for side, source in zip(("red", "blue"), row["sources"]):
+                        self.assertNotEqual(row[side], 0)
+                        if isinstance(source, str):
+                            self.assertIn(source[1:], labels[:i])
+                        else:
+                            self.assertIn(source, range(1, count+1))
+
     def test_correction_across_bye(self):
         self.start(5,True)
         for key in ["M2","M7","M8","M9","M11"]:
@@ -217,7 +235,9 @@ class PlayoffTests(unittest.TestCase):
         self.send("correct",number="M11")
         self.send("set",side="blue",key="goal",value=2)
         self.send("save")
-        self.assertEqual(self.info()["rows"][12]["red"],4)
+        lower_final = next(r for r in self.info()["rows"] if r["key"] == "M13")
+        self.assertEqual(lower_final["red"],4)
+        self.assertEqual(lower_final["label"],"M7")
 
     def test_inspection_and_lock(self):
         self.send("inspect",id="TEAMA-1",status="Reinspection")

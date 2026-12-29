@@ -195,7 +195,6 @@ export function Selection({ e, send }: Props) {
 
 function sideText(e: Tournament, m: ElimMatch, side: "red" | "blue") {
   const n = m[side];
-  if (n === 0) return "Bye";
   if (!n) return "TBD";
   return (
     <>
@@ -335,9 +334,7 @@ export function BracketControl({ e, send }: Props) {
                       ? last.red + "–" + last.blue
                       : m.skipped
                         ? "Not needed"
-                        : m.bye
-                          ? "Bye"
-                          : "—"}
+                        : "—"}
                     {m.history.length > 1 && (
                       <details>
                         <summary>History</summary>

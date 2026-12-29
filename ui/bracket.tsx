@@ -124,7 +124,6 @@ function layout(p: Playoff, m: ElimMatch): Point {
   ];
 }
 function slot(n: number | null, ref: number | string) {
-  if (n === 0) return "BYE";
   if (n) return "ALLIANCE " + n;
   return (
     (String(ref)[0] === "W" ? "Winner of " : "Loser of ") + String(ref).slice(1)
@@ -190,7 +189,7 @@ export function Bracket({ e }: { e: Tournament }) {
         return m.sources.map((ref, j) => {
           if (typeof ref !== "string" || ref.startsWith("L")) return null;
           const [a, b] =
-            coords[p.rows.findIndex((r) => r.key === ref.slice(1))];
+            coords[p.rows.findIndex((r) => (r.base ?? r.key) === ref.slice(1))];
           return (
             <line
               key={j}
@@ -218,15 +217,13 @@ export function Bracket({ e }: { e: Tournament }) {
           ? last.red + "–" + last.blue
           : m.skipped
             ? "N/A"
-            : m.bye
-              ? "BYE"
-              : "–";
+            : "–";
         return (
           <g
             key={m.key}
             transform={"translate(" + x + " " + y + ")"}
             textAnchor="middle"
-            opacity={m.skipped || m.bye ? 0.55 : 1}
+            opacity={m.skipped ? 0.55 : 1}
           >
             <rect
               x={-w / 2}

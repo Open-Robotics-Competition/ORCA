@@ -200,7 +200,7 @@ class Tournament:
                 if self.match.stage == "results":
                     outcome = result(self.match.game, self.match.scores)
                     if outcome["red"] == outcome["blue"]:
-                        if label == self.number:
+                        if label == node["base"]:
                             label += "-1"
                     elif series:
                         series = series.copy()

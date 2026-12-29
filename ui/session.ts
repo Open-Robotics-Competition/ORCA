@@ -39,6 +39,7 @@ export type EventInfo = {
 };
 export type ElimMatch = {
   key: string;
+  base: string;
   label: string;
   next: string;
   sources: (string | number)[];
@@ -47,7 +48,6 @@ export type ElimMatch = {
   ready: boolean;
   editable: boolean;
   skipped: boolean;
-  bye: boolean;
   replay: boolean;
   history: { label: string; red: number; blue: number }[];
   series: number[] | null;

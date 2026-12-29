@@ -123,6 +123,9 @@ def bracket(p):
     """None is unresolved. Zero is a bye, including a missing lower bracket entrant."""
     rows, resolved, blocked = [], {}, set()
     ancestors = {}
+    # Saved scores and layout use stable topology keys. Only playable matches
+    # get a public number, including references from later rounds.
+    sources, counters = {}, {}
     series = [0,0]
     champion = runner = None
     def slot(ref):
@@ -145,19 +148,29 @@ def bracket(p):
         ancestors[key] = set(deps).union(*(ancestors[d] for d in deps))
         if history:
             blocked.update(ancestors[key])
-        winner = loser = None
         if bye:
-            winner, loser = (blue if red == 0 else red), 0
+            entrant = b if red == 0 else a
+            resolved["W"+key], resolved["L"+key] = slot(entrant), 0
+            sources["W"+key], sources["L"+key] = sources.get(entrant, entrant), 0
+            continue
+        winner = loser = None
+        base = key
+        if key.startswith(("M", "QF", "SF")):
+            prefix = key.rstrip("0123456789")
+            counters[prefix] = counters.get(prefix, 0) + 1
+            base = f"{prefix}{counters[prefix]}"
+        sources["W"+key], sources["L"+key] = "W"+base, "L"+base
         replay = bool(latest and latest["red"] == latest["blue"] and TIE_RULE[p["kind"]] == "replay")
         if latest and not replay:
             winner, loser = (red,blue) if latest["red"] > latest["blue"] else (blue,red)
         resolved["W"+key], resolved["L"+key] = winner, loser
         suffix = replay or len(history) > 1
-        scores = [dict(label=f"{key}-{i}" if suffix else key, red=r["red"], blue=r["blue"])
+        scores = [dict(label=f"{base}-{i}" if suffix else base, red=r["red"], blue=r["blue"])
                   for i,r in enumerate(history,1)]
-        label = scores[-1]["label"] if scores else key
-        rows.append(dict(key=key, label=label, next=f"{key}-{len(history)+1}" if replay else label,
-                         red=red, blue=blue, sources=[a,b], bye=bye, skipped=skipped, replay=replay,
+        label = scores[-1]["label"] if scores else base
+        rows.append(dict(key=key, base=base, label=label, next=f"{base}-{len(history)+1}" if replay else label,
+                         red=red, blue=blue, sources=[sources.get(x, x) for x in (a,b)],
+                         skipped=skipped, replay=replay,
                          ready=ready and not winner, history=scores, series=series.copy() if final and p["extended"] else None))
         if final and winner:
             series[int(winner == blue)] += 1
