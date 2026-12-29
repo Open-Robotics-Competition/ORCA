@@ -203,6 +203,27 @@ function Library({ s, send, practice }: Props & { practice: ReactNode }) {
               ))}
             </div>
           )}
+          {page === "Manage saved events" && s.folder && (
+            <div className="sheet strip">
+              <div className="folder-path">
+                <b>Events folder</b>
+                <span>{s.folder.path}</span>
+              </div>
+              <button onClick={() => send("view_folder")}>View folder</button>
+              {!s.folder.fixed && (
+                <>
+                  <button onClick={() => send("choose_folder")}>
+                    Select folder
+                  </button>
+                  {!s.folder.default && (
+                    <button onClick={() => send("default_folder")}>
+                      Use default
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          )}
           {["Home", "Manage saved events"].includes(page) && (
             <>
               <h2>
@@ -216,6 +237,21 @@ function Library({ s, send, practice }: Props & { practice: ReactNode }) {
                   <span>
                     {item.game} · {item.date}
                   </span>
+                  {page !== "Home" && (
+                    <button
+                      className="stop"
+                      onClick={() => {
+                        if (
+                          confirm(
+                            `Permanently delete “${item.name}” (${item.game} · ${item.date}) and all its results? This cannot be undone.`,
+                          )
+                        )
+                          send("delete", { uid: item.uid, confirmed: true });
+                      }}
+                    >
+                      Delete
+                    </button>
+                  )}
                   {page !== "Home" && (
                     <button
                       onClick={() =>

@@ -67,6 +67,12 @@
   gap: 12px;
   flex-wrap: wrap;
 }
+.folder-path {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 300px;
+  overflow-wrap: anywhere;
+}
 .saved {
   padding: 14px;
   border-top: 1px solid #35414e;
@@ -172,6 +178,9 @@
   padding: 10px;
   font: inherit;
   cursor: text;
+}
+.library .sheet.strip {
+  display: flex;
 }
 .workspace .strip input {
   max-width: 250px;

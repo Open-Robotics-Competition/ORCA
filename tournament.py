@@ -87,7 +87,12 @@ class Tournament:
             self.practice_robots = samples(4)
             return
         if not e:
-            if action == "archive":
+            if action == "delete":
+                require(isinstance(cmd["uid"], str) and cmd.get("confirmed") is True,
+                        "Confirm deletion first.")
+                self.store.delete(cmd["uid"])
+                self.saved = self.store.list()
+            elif action == "archive":
                 require(isinstance(cmd["uid"], str) and type(cmd["archived"]) is bool)
                 self.store.archive(cmd["uid"], cmd["archived"])
                 self.saved = self.store.list()

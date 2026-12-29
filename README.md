@@ -52,7 +52,11 @@ Use the network URL printed by the launcher with /field or /control. Remote cont
 
 ## Persistence and transfers
 
-Run one server process per database. SQLite defaults to data/events.sqlite3. Use --database with an alternate file for separate local testing. A server restart reopens the current event. Interrupted official or test-event countdowns and running matches reopen in score review. Reset to replay or review and save the recovered scores.
+Each events folder contains one `events.sqlite3` library. On Windows the default is `%LOCALAPPDATA%\OpenRoboticsCompetition\events`. The previous `data/events.sqlite3` stays untouched. No events are copied.
+
+On the server computer, open **Manage saved events**. **View folder** opens the library folder in your file manager. **Select folder** switches all displays to the selected library and remembers it across restarts. An empty folder starts a new library. **Use default** switches back. **Delete** permanently removes a saved or archived event after confirmation.
+
+Run one server process per database. Use `--database` to pin an alternate file for separate local testing. A server restart reopens the current event. Interrupted official or test-event countdowns and running matches reopen in score review. Reset to replay or review and save the recovered scores.
 
 Use Export event between matches for a versioned JSON copy. Import creates a separate local event. Draft assignments are intentionally omitted. Finalized schedules also support CSV and desktop ZIP downloads. To import a desktop qualification, select the correct game and the two extracted files team_list.txt and schedule.txt. Old records without Team IDs receive provisional IDs such as L0001-1. Results without score breakdowns count toward rankings but cannot be edited directly. Use JSON to preserve event metadata and the test designation. The desktop format does not carry these. Desktop elimination, alliance and solo data are outside this release.
 

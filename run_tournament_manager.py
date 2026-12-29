@@ -19,6 +19,7 @@ from django.urls import path, re_path
 from django.http import Http404, HttpResponse
 
 from tournament import Tournament
+from event_storage import EventStorage, choose_folder, view_folder
 from qualification import generate
 from events import backup, desktop_zip, require
 
@@ -60,6 +61,42 @@ class Room:
     def __init__(self):
         self.tournament = None
         self.clients = set()
+        self.folder = None
+        self.picking = False
+
+    async def folder_command(self, cmd):
+        current = self.tournament
+        require(self.folder and not current.event and current.match.stage == "idle")
+        if cmd["action"] == "view_folder":
+            view_folder(self.folder)
+            return
+        require(not storage.override and not self.picking, "Folder selection unavailable.")
+        if cmd["action"] == "default_folder":
+            folder = storage.default
+            folder.mkdir(parents=True, exist_ok=True)
+        else:
+            self.picking = True
+            try:
+                choice = await asyncio.to_thread(choose_folder, self.folder)
+            finally:
+                self.picking = False
+            if not choice:
+                return
+            folder = Path(choice).resolve(strict=True)
+        # Another operator may have opened an event while the dialog was up.
+        self.tournament.check(cmd)
+        if folder == self.folder:
+            return
+        replacement = Tournament(folder / "events.sqlite3")
+        try:
+            storage.remember(folder)
+        except Exception:
+            replacement.store.db.close()
+            raise
+        self.tournament = replacement
+        self.folder = folder
+        current.store.db.close()
+        self.notify()
 
     def notify(self):
         for client in self.clients:
@@ -125,6 +162,7 @@ class Display(AsyncWebsocketConsumer):
         local = self.scope["client"][0] == "127.0.0.1" and host.split(b":")[0] in (
             b"localhost", b"127.0.0.1"
         )
+        self.local = local
         if self.control and not local:
             await self.send(text_data='{"pair":true}')
         else:
@@ -143,6 +181,9 @@ class Display(AsyncWebsocketConsumer):
             state = room.tournament.snapshot(time.monotonic(), self.control)
             if self.control:
                 state["controls"] = sum(c.control for c in room.clients)
+                if self.local and room.folder and not room.tournament.event:
+                    state["folder"] = dict(path=str(room.folder), fixed=bool(storage.override),
+                                           default=room.folder == storage.default)
             await self.send(text_data=json.dumps(state))
 
     async def disconnect(self, code):
@@ -175,6 +216,13 @@ class Display(AsyncWebsocketConsumer):
             self.last_seq = seq
             tournament = room.tournament
             tournament.check(cmd)
+            if cmd.get("action") in ("view_folder", "choose_folder", "default_folder"):
+                require(self.local, "Manage folders on the server computer.")
+                try:
+                    await room.folder_command(cmd)
+                except OSError as error:
+                    raise ValueError(f"Cannot access the events folder: {error}") from error
+                return
             if cmd.get("action") == "desktop":
                 require(tournament.event and tournament.match.stage == "idle")
                 payload = base64.b64encode(desktop_zip(tournament.event)).decode()
@@ -199,8 +247,10 @@ class Display(AsyncWebsocketConsumer):
 
 async def lifecycle(scope, receive, send):
     await receive()
+    database = storage.database()
     if database != ":memory:":
-        Path(database).parent.mkdir(parents=True, exist_ok=True)
+        room.folder = Path(database).resolve().parent
+        room.folder.mkdir(parents=True, exist_ok=True)
     room.tournament = Tournament(database)
     task = asyncio.create_task(room.clock())
     await send({"type": "lifespan.startup.complete"})
@@ -220,15 +270,15 @@ app = ProtocolTypeRouter({
 })
 
 
-database = str(DIST.parent / "data" / "events.sqlite3")
+storage = EventStorage()
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="ORCA Gen2 tournament server")
     parser.add_argument("--lan", action="store_true", help="Listen on all IPv4 interfaces")
     parser.add_argument("--port", type=int, default=8000)
-    parser.add_argument("--database", default=database)
+    parser.add_argument("--database")
     args = parser.parse_args()
-    database = args.database
+    storage = EventStorage(args.database)
     if not (DIST / "index.html").exists():
         parser.error("Build the frontend first with npm run build")
     print(f"ORCA Gen2   http://localhost:{args.port}", flush=True)

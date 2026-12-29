@@ -1,5 +1,8 @@
 """End-to-end smoke test. Run after building the web client."""
+import os
 import re
+import tempfile
+import time
 import socket
 import zipfile
 import subprocess
@@ -282,7 +285,8 @@ def check(url, browser):
     expect(a.get_by_label("Scale 1 blue")).to_have_attribute("aria-pressed", "true")
     a.get_by_text("Flip").click()
     a.screenshot(path="test-results/overload.png")
-    a.on("dialog", lambda dialog: dialog.accept())
+    accept_dialog = lambda dialog: dialog.accept()
+    a.on("dialog", accept_dialog)
     a.get_by_text("Simulate current match").click()
     expect(a.get_by_text("Post results")).to_be_visible()
     blocks = sum(int(a.get_by_label(f"{side} {label}", exact=True).input_value())
@@ -472,8 +476,33 @@ def check(url, browser):
     check_playoffs(a,field,True,names)
     a.get_by_text("Close event",exact=True).click()
     a.get_by_text("Manage saved events",exact=True).click()
+    expect(a.locator(".folder-path")).to_contain_text("OpenRoboticsCompetition")
+    expect(a.get_by_text("Select folder", exact=True)).to_be_visible()
+    expect(a.get_by_text("View folder", exact=True)).to_be_visible()
+    original = a.viewport_size
+    for width in (1920, 480):
+        a.set_viewport_size({"width": width, "height": 939})
+        view = a.get_by_text("View folder", exact=True).bounding_box()
+        select = a.get_by_text("Select folder", exact=True).bounding_box()
+        assert (select["x"] >= view["x"] + view["width"] + 10 or
+                select["y"] >= view["y"] + view["height"] + 10)
+    a.set_viewport_size(original)
     a.get_by_text("Archive",exact=True).first.click()
     a.get_by_text("Restore",exact=True).click()
+    rows = a.locator(".saved")
+    before = rows.count()
+    a.remove_listener("dialog", accept_dialog)
+    warnings = []
+    def cancel_delete(dialog):
+        warnings.append(dialog.message)
+        dialog.dismiss()
+    a.once("dialog", cancel_delete)
+    a.get_by_text("Delete", exact=True).first.click()
+    assert "cannot be undone" in warnings[0]
+    expect(rows).to_have_count(before)
+    a.on("dialog", accept_dialog)
+    a.get_by_text("Delete", exact=True).first.click()
+    expect(rows).to_have_count(before - 1)
     a.get_by_text("← Home").click()
     a.set_viewport_size({"width":1024,"height":768})
     a.get_by_text("Create event",exact=True).click()
@@ -516,7 +545,9 @@ if __name__ == "__main__":
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
-    server = subprocess.Popen([sys.executable, "run_tournament_manager.py", "--port", str(port), "--database", ":memory:"], cwd=root)
+    directory = tempfile.TemporaryDirectory()
+    server = subprocess.Popen([sys.executable, "run_tournament_manager.py", "--port", str(port)],
+                              cwd=root, env=dict(os.environ, LOCALAPPDATA=directory.name))
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(channel="msedge", headless=True)
@@ -528,3 +559,12 @@ if __name__ == "__main__":
     finally:
         server.terminate()
         server.wait()
+        # Windows can briefly retain a handle on the terminated server's database.
+        for attempt in range(10):
+            try:
+                directory.cleanup()
+                break
+            except OSError:
+                if attempt == 9:
+                    raise
+                time.sleep(0.2)

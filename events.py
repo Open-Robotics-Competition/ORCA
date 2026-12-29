@@ -215,6 +215,12 @@ class Store:
         require(row, "Event not found.")
         return json.loads(row[0])
 
+    def delete(self, uid):
+        with self.db:
+            require(self.db.execute("DELETE FROM events WHERE uid=?", (uid,)).rowcount,
+                    "Event not found.")
+            self.db.execute("DELETE FROM archived WHERE uid=?", (uid,))
+
     def archive(self, uid, archived):
         self.load(uid)
         with self.db:

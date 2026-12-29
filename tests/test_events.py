@@ -27,6 +27,22 @@ class EventTests(unittest.TestCase):
         state = self.t.match.snapshot(0, True)
         self.t.apply(dict(state, action=action, **kwargs), 0, generated)
 
+    def test_delete_saved_event(self):
+        for archived in (False, True):
+            self.send("new", name="Local", date="2026-01-01", game="LIFTOFF", test=True, count=7)
+            uid = self.t.event["uid"]
+            with self.assertRaises(ValueError):
+                self.send("delete", uid=uid, confirmed=True)
+            self.send("close")
+            self.send("archive", uid=uid, archived=archived)
+            with self.assertRaises(ValueError):
+                self.send("delete", uid=uid)
+            self.assertEqual(len(self.t.saved), 1)
+            self.send("delete", uid=uid, confirmed=True)
+            self.start()
+            self.assertFalse(self.t.saved)
+            self.assertFalse(self.t.store.db.execute("SELECT uid FROM archived").fetchall())
+
     def test_generated_rosters(self):
         rng = random.Random(84)
         words = set(TEST_WORDS)

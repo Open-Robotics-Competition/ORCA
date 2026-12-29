@@ -94,6 +94,7 @@ export type Tournament = EventInfo & {
 };
 export type State = {
   saved: (EventInfo & { archived: boolean })[];
+  folder?: { path: string; fixed: boolean; default: boolean };
   event: Tournament | null;
   number: number | string | null;
   elim?: { label: string; red: number; blue: number; series: number[] | null };
