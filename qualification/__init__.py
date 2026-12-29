@@ -19,7 +19,9 @@ def teams(robots):
 
 
 def generate(robots, mode, batches, iterations, seed=None):
-    roster = teams(robots)
+    roster = [t for t in teams(robots) if robots[t.eventID-1]["status"] == "Passed"]
+    if len(roster) < 4:
+        raise ValueError("At least four robots must pass inspection.")
     generator = {"Standard": generate_standard, "Round-robin": generate_round_robin}.get(mode)
     if not generator or type(batches) != int or type(iterations) != int or min(batches, iterations) < 1:
         raise ValueError("Choose a format and positive batch and iteration counts.")
@@ -65,7 +67,8 @@ def rankings(robots, schedule, number=None, replacement=None):
             m.red_score, m.blue_score = outcome["red"], outcome["blue"]
             m.red_rp, m.blue_rp = outcome["rp"]["red"], outcome["rp"]["blue"]
             played.append(m)
-    rows = calculate_rankings(played, teams(robots))
+    assigned = {i for row in schedule for i in row["red"] + row["blue"]}
+    rows = calculate_rankings(played, [t for t in teams(robots) if not schedule or t.eventID in assigned])
     for row in rows:
         row["number"] = row.pop("team").eventID
     return rows

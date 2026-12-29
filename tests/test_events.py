@@ -52,6 +52,17 @@ class EventTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 roster([r,bad])
 
+    def test_inspections(self):
+        robots = samples(7)
+        for i,status in zip([0,3,6],["Failed","Pending","Reinspection"]):
+            robots[i]["status"] = status
+        for mode in ["Standard","Round-robin"]:
+            rows,_ = generate(robots, mode, 1, 3, 42)
+            for m in rows:
+                self.assertEqual(set(m["red"] + m["blue"]), {2,3,5,6})
+        with self.assertRaises(ValueError):
+            generate(robots[:5],"Standard",1,1)
+
     def test_event(self):
         self.setup_schedule()
         self.send("inspect", id="TEAMA-1", status="Failed")

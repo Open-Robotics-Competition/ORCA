@@ -166,6 +166,9 @@ def check(url, browser):
         a.get_by_label("Robot name").fill("W"*15)
         a.get_by_text("Save robot").click()
         expect(row).to_contain_text("W"*30)
+    for letter in "ABC":
+        a.get_by_label(f"Inspection TEAM{letter}-1").select_option("Passed")
+        expect(a.get_by_label(f"Inspection TEAM{letter}-1")).to_have_value("Passed")
     a.get_by_text("Collapse sidebar").click()
     a.get_by_text("☰ Menu").click()
     a.get_by_text("Pin sidebar").click()
@@ -275,6 +278,10 @@ def check(url, browser):
         a.get_by_label("Robot name").fill("W"*14+str(i))
         a.get_by_text("Add robot",exact=True).click()
         expect(a.locator("tbody tr")).to_have_count(i+1)
+    for i in range(4):
+        status = a.get_by_label("Inspection " + ("A-" if i < 2 else "SPACE-") + str(i))
+        status.select_option("Passed")
+        expect(status).to_have_value("Passed")
     a.get_by_text("Generate schedule",exact=True).click()
     a.get_by_text("Generate",exact=True).click()
     a.get_by_text("Finalize schedule").click()

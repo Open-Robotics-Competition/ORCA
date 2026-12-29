@@ -104,7 +104,8 @@ class Tournament:
             self.event = dict(e, **updated)
         elif action == "inspect":
             require(cmd["status"] in STATUSES and any(r["id"] == cmd["id"] for r in robots))
-            self.event = dict(e, robots=[dict(r,status=cmd["status"]) if r["id"] == cmd["id"] else r
+            self.event = dict(e, draft=None, metrics=e["metrics"] if rows else None,
+                              robots=[dict(r,status=cmd["status"]) if r["id"] == cmd["id"] else r
                                          for r in robots])
         elif action == "roster":
             require(not rows, "The finalized schedule locks robot assignments.")
@@ -114,6 +115,9 @@ class Tournament:
             self.event = dict(e, draft=generated[0], metrics=generated[1])
         elif action == "finalize":
             require(not rows and e["draft"])
+            require({i for m in e["draft"] for i in m["red"] + m["blue"]} ==
+                    {i for i, r in enumerate(robots, 1) if r["status"] == "Passed"},
+                    "Inspection changed. Regenerate the schedule.")
             self.event = dict(e, schedule=e["draft"], draft=None)
         elif action in ("run", "correct"):
             number = cmd["number"]

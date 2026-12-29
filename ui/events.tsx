@@ -274,11 +274,7 @@ function Roster({ e, send, next }: EventProps & { next: () => void }) {
         <b>{robots.length} robots</b>
         <span>{passed} passed inspection</span>
         <progress value={passed} max={robots.length || 1} />
-        <button
-          className="go"
-          disabled={!locked && robots.length < 4}
-          onClick={next}
-        >
+        <button className="go" disabled={!locked && passed < 4} onClick={next}>
           {locked ? "Match schedule →" : "Generate schedule →"}
         </button>
       </div>
@@ -499,7 +495,12 @@ function Roster({ e, send, next }: EventProps & { next: () => void }) {
           </tbody>
         </table>
       </div>
-      {!robots.length && <p>Add four or more robots to generate matches.</p>}
+      {!locked && (
+        <p>
+          Only robots that pass inspection will be scheduled. At least four must
+          pass.
+        </p>
+      )}
     </>
   );
 }
@@ -509,8 +510,10 @@ function Generate({ e, send }: EventProps) {
   return (
     <>
       <p>
-        {e.robots.length} robots · Match assignments stay hidden until
-        finalization. The field continues to show the roster.
+        {e.robots.filter((r) => r.status === "Passed").length} of{" "}
+        {e.robots.length} robots passed inspection and will be scheduled · Match
+        assignments stay hidden until finalization. The field continues to show
+        the roster.
       </p>
       <form
         className="sheet robot-form"
@@ -813,7 +816,10 @@ export function Workspace({
           <button
             key={x}
             className={current === x ? "chosen" : ""}
-            disabled={x === "Generate schedule" && e.robots.length < 4}
+            disabled={
+              x === "Generate schedule" &&
+              e.robots.filter((r) => r.status === "Passed").length < 4
+            }
             onClick={() => navigate(x)}
           >
             {x}
