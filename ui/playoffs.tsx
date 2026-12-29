@@ -80,11 +80,7 @@ export function Selection({ e, send }: Props) {
             <button
               disabled={!p.full}
               className="go"
-              onClick={() =>
-                confirm(
-                  "Finalize alliances? Selection and qualification scores will be locked.",
-                ) && send("finalize_alliances")
-              }
+              onClick={() => send("finalize_alliances")}
             >
               Finalize alliances
             </button>

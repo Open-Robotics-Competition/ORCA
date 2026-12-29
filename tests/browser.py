@@ -26,6 +26,18 @@ def check_scrolling_rows(rows):
     expect(rows.first).to_have_css("background-color", shade)
 
 
+def click_without_dialog(page, name):
+    dialogs = []
+    def record_dialog(dialog):
+        dialogs.append(dialog.message)
+    page.on("dialog", record_dialog)
+    try:
+        page.get_by_role("button", name=name, exact=True).click()
+    finally:
+        page.remove_listener("dialog", record_dialog)
+    assert not dialogs, dialogs
+
+
 def check_playoffs(a, field, double):
     def click(name):
         a.get_by_role("button",name=name,exact=True).first.click()
@@ -76,7 +88,7 @@ def check_playoffs(a, field, double):
         assert (team, robot) == (("W"*30, "W"*15) if letter <= "I" else ("TEAM "+letter, "Robot "+letter))
         assert member.evaluate("g => g.getBBox().width <= 478 && g.getBBox().height < 59")
     field.screenshot(path="test-results/alliances-full.png")
-    click("Finalize alliances")
+    click_without_dialog(a, "Finalize alliances")
     expect(a.locator(".bracket")).to_contain_text("BRACKET PREVIEW")
     if double:
         a.get_by_label("Format").select_option("double")
@@ -332,14 +344,8 @@ def check(url, browser):
     a.screenshot(path="test-results/generation-progress.png")
     expect(bar).to_have_count(0, timeout=20000)
     expect(a.get_by_text("Finalize schedule")).to_be_enabled()
-    dialogs = []
-    def record_dialog(dialog):
-        dialogs.append(dialog.message)
-    a.on("dialog", record_dialog)
-    a.get_by_text("Finalize schedule").click()
+    click_without_dialog(a, "Finalize schedule")
     expect(field.locator(".split")).to_be_visible()
-    a.remove_listener("dialog", record_dialog)
-    assert not dialogs
     assert a.get_by_text("Edit", exact=True).first.evaluate("""button => {
         const panel = button.closest(".scroll");
         const header = panel.querySelector("th:last-child").getBoundingClientRect();
