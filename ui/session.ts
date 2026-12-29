@@ -57,7 +57,7 @@ export type Tournament = EventInfo & {
   };
 };
 export type State = {
-  saved: EventInfo[];
+  saved: (EventInfo & { archived: boolean })[];
   event: Tournament | null;
   number: number | null;
   editing: boolean;

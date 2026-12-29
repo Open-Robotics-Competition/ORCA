@@ -152,6 +152,7 @@ function Details({
 
 function Library({ s, send, practice }: Props & { practice: ReactNode }) {
   const [page, go] = useState("Home");
+  const visible = s.saved.filter((item) => page !== "Home" || !item.archived);
   const [error, fail] = useState("");
   return (
     <div className="library">
@@ -195,17 +196,31 @@ function Library({ s, send, practice }: Props & { practice: ReactNode }) {
               <h2>
                 {page === "Home" ? "Resume event" : "Saved on this computer"}
               </h2>
-              {!s.saved.length && <p>No saved events yet.</p>}
-              {s.saved.map((item) => (
+              {!visible.length && <p>No saved events yet.</p>}
+              {visible.map((item) => (
                 <div key={item.uid} className="saved">
                   <b>{item.name}</b>
                   {item.test && <em>Test</em>}
                   <span>
                     {item.game} · {item.date}
                   </span>
-                  <button onClick={() => send("open", { uid: item.uid })}>
-                    Resume
-                  </button>
+                  {page !== "Home" && (
+                    <button
+                      onClick={() =>
+                        send("archive", {
+                          uid: item.uid,
+                          archived: !item.archived,
+                        })
+                      }
+                    >
+                      {item.archived ? "Restore" : "Archive"}
+                    </button>
+                  )}
+                  {!item.archived && (
+                    <button onClick={() => send("open", { uid: item.uid })}>
+                      Resume
+                    </button>
+                  )}
                 </div>
               ))}
             </>
@@ -282,6 +297,7 @@ function Roster({ e, send, next }: EventProps & { next: () => void }) {
           </div>
           {bulk ? (
             <form
+              key={robots.length}
               onSubmit={(ev) => {
                 ev.preventDefault();
                 const lines = String(fields(ev.currentTarget).rows)
@@ -496,6 +512,7 @@ function Generate({ e, send }: EventProps) {
       </p>
       <form
         className="sheet robot-form"
+        key={JSON.stringify(m)}
         onSubmit={(ev) => {
           ev.preventDefault();
           const d = fields(ev.currentTarget);
@@ -543,7 +560,8 @@ function Generate({ e, send }: EventProps) {
       {m && (
         <div className="sheet">
           <h2>
-            {m.mode} · {m.batches} batch(es) · {m.iterations} iteration(s)
+            {m.mode} · {m.batches} {m.batches === 1 ? "batch" : "batches"} ·{" "}
+            {m.iterations} {m.iterations === 1 ? "iteration" : "iterations"}
           </h2>
           <div className="metrics">
             {Object.entries({
@@ -753,7 +771,9 @@ export function Workspace({
         : "Roster",
   );
   const [pinned, pin] = useState(
-    localStorage.getItem("sidebar") !== "collapse",
+    localStorage.getItem("sidebar")
+      ? localStorage.getItem("sidebar") === "pin"
+      : window.innerWidth > 1000,
   );
   const [open, toggle] = useState(false);
   if (!e) return <Library {...{ s, send, practice }} />;

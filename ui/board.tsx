@@ -17,15 +17,18 @@ function WindowRows({
     return () => clearInterval(id);
   }, [count]);
   return (
-    <>
-      {Array.from({ length: Math.min(count, 8) }, (_, offset) =>
-        render((start + offset) % count),
-      )}
-    </>
+    <div className="viewport">
+      <div className={count > 8 ? "rolling" : ""} key={start}>
+        {Array.from({ length: Math.min(count, 9) }, (_, offset) =>
+          render((start + offset) % count),
+        )}
+      </div>
+    </div>
   );
 }
 
 export function Board({ e, view }: { e: Tournament; view: string }) {
+  const played = e.rankings.filter((r) => r.matches_played > 0);
   const mark = (
     <img alt={e.game} src={"/" + e.game.toLowerCase() + "_logo.png"} />
   );
@@ -93,9 +96,9 @@ export function Board({ e, view }: { e: Tournament; view: string }) {
             <span>RP</span>
           </div>
           <WindowRows
-            count={e.rankings.length}
+            count={played.length}
             render={(i) => {
-              const r = e.rankings[i];
+              const r = played[i];
               return (
                 <div key={i} className="board-row">
                   <span>{r.rank}</span>

@@ -4,6 +4,7 @@ import io
 import json
 import re
 import sqlite3
+import time
 from datetime import date
 from uuid import uuid4
 
@@ -147,6 +148,7 @@ class Store:
     def __init__(self, path):
         self.db = sqlite3.connect(path)
         self.db.execute("CREATE TABLE IF NOT EXISTS events (uid TEXT PRIMARY KEY, body TEXT, updated INTEGER)")
+        self.db.execute("CREATE TABLE IF NOT EXISTS archived (uid TEXT PRIMARY KEY)")
         self.db.execute("CREATE TABLE IF NOT EXISTS current (slot INTEGER PRIMARY KEY, uid TEXT)")
 
     def load(self, uid=None):
@@ -159,13 +161,21 @@ class Store:
         require(row, "Event not found.")
         return json.loads(row[0])
 
+    def archive(self, uid, archived):
+        self.load(uid)
+        with self.db:
+            if archived:
+                self.db.execute("INSERT OR IGNORE INTO archived VALUES (?)", (uid,))
+            else:
+                self.db.execute("DELETE FROM archived WHERE uid=?", (uid,))
+
     def list(self):
-        return [dict(uid=u, name=n, date=d, game=g, test=bool(t)) for u,n,d,g,t in self.db.execute(
+        return [dict(uid=u, name=n, date=d, game=g, test=bool(t), archived=bool(a)) for u,n,d,g,t,a in self.db.execute(
             """SELECT uid,json_extract(body,'$.name'),json_extract(body,'$.date'),
-               json_extract(body,'$.game'),json_extract(body,'$.test') FROM events ORDER BY updated DESC""")]
+               json_extract(body,'$.game'),json_extract(body,'$.test'),
+               uid IN (SELECT uid FROM archived) FROM events ORDER BY updated DESC""")]
 
     def save(self, event):
-        import time
         uid = event and event["uid"]
         with self.db:
             if event:

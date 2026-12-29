@@ -1,6 +1,5 @@
 """One active local event, with independent practice and qualification runs."""
 import random
-import time
 from copy import deepcopy
 
 from events import Store, create, legacy, metadata, require, restore, roster, samples, STATUSES
@@ -80,7 +79,11 @@ class Tournament:
             m.apply(cmd, now)
             return
         if not e:
-            if action == "new":
+            if action == "archive":
+                require(isinstance(cmd["uid"], str) and type(cmd["archived"]) is bool)
+                self.store.archive(cmd["uid"], cmd["archived"])
+                self.saved = self.store.list()
+            elif action == "new":
                 self.event = create(cmd)
             elif action == "open":
                 require(isinstance(cmd["uid"], str))

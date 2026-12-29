@@ -169,7 +169,8 @@
 .robot-form label {
   flex: 1 1 140px;
 }
-.robot-form {
+.workspace .robot-form {
+  display: flex;
   align-items: end;
 }
 .robot-form label:nth-child(2) {
@@ -255,13 +256,7 @@
   .workspace.expanded {
     grid-template-columns: minmax(0, 1fr);
   }
-  .workspace.pinned:not(.expanded) .menu {
-    display: block;
-  }
-  .workspace.pinned:not(.expanded) aside {
-    display: none;
-  }
-  .workspace.expanded aside {
+  .workspace:is(.expanded, .pinned) aside {
     flex-direction: row;
     flex-wrap: wrap;
   }
@@ -378,21 +373,21 @@
 .team-board img {
   width: min(9vw, 15dvh);
 }
-.roster-board > div {
+.roster-board .viewport > div > div {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 3vw;
   margin: 0 2vw;
   height: 10dvh;
 }
-.roster-board > div > div {
+.roster-board .viewport > div > div > div {
   display: grid;
-  grid-template-columns: 31% 1fr;
+  grid-template-columns: 31% minmax(0, 1fr);
   align-content: center;
   align-items: center;
   text-align: left;
   border-top: 1px solid #333943;
-  font-size: min(3.3dvh, 2vw);
+  font-size: min(3dvh, 1.8vw);
   line-height: 1.15;
 }
 .roster-board b {
@@ -436,12 +431,12 @@
   color: #ffdd55;
 }
 .identity span {
-  font-size: min(3.1dvh, 1.85vw);
+  font-size: min(3.1dvh, 1.75vw);
   line-height: 1.08;
 }
 .identity span:last-child {
   color: #ffedb0;
-  font-size: min(3.2dvh, 1.84vw);
+  font-size: min(3.2dvh, 1.78vw);
 }
 .results .teams {
   gap: 2.5dvh;
@@ -460,4 +455,25 @@
   font-family: Arial, sans-serif;
   font-weight: bold;
   color: #ffe170;
+}
+
+.viewport {
+  height: 80dvh;
+  overflow: hidden;
+}
+.viewport > div {
+  display: flow-root;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rolling {
+    animation: advanceRows 3s linear forwards;
+  }
+  @keyframes advanceRows {
+    to {
+      transform: translateY(-10dvh);
+    }
+  }
+}
+.board-row {
+  margin-bottom: 1.6dvh;
 }

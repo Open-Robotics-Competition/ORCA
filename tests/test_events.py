@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from events import backup, restore, roster, samples
+from events import backup, legacy, restore, roster, samples
 from qualification import generate
 from tournament import Tournament
 
@@ -96,3 +96,33 @@ class EventTests(unittest.TestCase):
         self.assertEqual(len(rows),60)
         self.assertEqual(stats["minimum"],15)
         self.assertEqual(stats["repeat_partner_cases"],0)
+
+    def test_legacy_and_archive(self):
+        event = legacy(dict(name="Desktop", game="LIFTOFF", date="2026-12-28",
+            teamsText="eventID,name\n0,Zero\n1,One\n2,Two\n3,Three",
+            scheduleText="red_team_1,red_team_2,blue_team_1,blue_team_2,batch,surrogate_team_ids,played\n0,1,2,3,1,,False"))
+        self.assertEqual(event["schedule"][0]["red"], [1,2])
+        self.send("import", bundle=backup(event))
+        self.send("close")
+        uid = self.t.saved[0]["uid"]
+        self.send("archive", uid=uid, archived=True)
+        self.start()
+        self.assertTrue(self.t.saved[0]["archived"])
+        self.send("archive", uid=uid, archived=False)
+        self.send("open",uid=uid)
+        self.assertEqual(self.t.event["robots"][0]["id"],"L0001-1")
+
+    def test_rank_changes_and_official_timer(self):
+        self.setup_schedule(False)
+        self.send("run",number=1)
+        self.send("start")
+        self.t.advance(2)
+        self.t.apply(dict(self.t.match.snapshot(2,True), action="adjust", side="blue",key="goal",value=1),2)
+        self.t.advance(122)
+        self.assertIsNone(self.t.snapshot(122,False)["scores"])
+        self.send("post")
+        lineup = self.t.snapshot(122,False)["lineup"]
+        self.assertEqual(sorted(r["newRank"] for r in lineup["blue"]),[1,2])
+        self.send("save")
+        self.start()
+        self.assertEqual(self.t.event["schedule"][0]["result"]["blue"],3)
