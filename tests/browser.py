@@ -15,6 +15,16 @@ def check_score_positions(field, red_fraction):
         assert abs(center - field.viewport_size["width"] * fraction) < 1
 
 
+def check_scrolling_rows(rows):
+    first = rows.first.locator("span").first.inner_text()
+    second = rows.nth(1).locator("span").first.inner_text()
+    shade = rows.nth(1).evaluate("row => getComputedStyle(row).backgroundColor")
+    expect(rows.first).not_to_have_css("background-color", shade)
+    expect(rows.first.locator("span").first).not_to_have_text(first, timeout=7000)
+    expect(rows.first.locator("span").first).to_have_text(second)
+    expect(rows.first).to_have_css("background-color", shade)
+
+
 def check(url, browser):
     a, b, field = [browser.new_page(viewport={"width": 1280, "height": 800}) for _ in range(3)]
     errors = []
@@ -153,6 +163,17 @@ def check(url, browser):
     a.screenshot(path="test-results/generate.png")
     a.get_by_text("Finalize schedule").click()
     expect(field.locator(".split")).to_be_visible()
+    assert a.get_by_text("Edit", exact=True).first.evaluate("""button => {
+        const panel = button.closest(".scroll");
+        const header = panel.querySelector("th:last-child").getBoundingClientRect();
+        const rect = button.getBoundingClientRect();
+        const x = rect.left + rect.width / 2, y = header.top + header.height / 2;
+        panel.scrollTop = rect.top + rect.height / 2 - y;
+        const stack = document.elementsFromPoint(x, y);
+        panel.scrollTop = 0;
+        return stack.includes(button) && stack[0].matches("th");
+    }""")
+    check_scrolling_rows(field.locator(".split article:first-child .board-row"))
     a.get_by_text("Run",exact=True).first.click()
     expect(field.locator(".identity")).to_have_count(4)
     field.screenshot(path="test-results/qualification.png")
@@ -170,6 +191,7 @@ def check(url, browser):
     expect(field.locator(".split")).to_be_visible()
     a.screenshot(path="test-results/schedule.png")
     field.screenshot(path="test-results/board.png")
+    check_scrolling_rows(field.locator(".standing .board-row"))
     with a.expect_download() as desktop:
         a.get_by_text("Desktop ZIP").click()
     with zipfile.ZipFile(desktop.value.path()) as archive:

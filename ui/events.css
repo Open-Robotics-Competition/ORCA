@@ -202,6 +202,7 @@
 .scroll th {
   position: sticky;
   top: 0;
+  z-index: 1;
   background: #35404d;
   font-size: 14px;
 }
@@ -210,7 +211,7 @@
   background: #23282f;
 }
 .scroll tr:nth-child(even),
-.board-row:nth-child(even) {
+.board-row.alternate {
   background: #2d333a;
 }
 .scroll tr.redWin,

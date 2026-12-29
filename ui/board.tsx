@@ -2,6 +2,11 @@ import { useEffect, useState } from "react";
 import { color, pair } from "./events";
 import type { Tournament } from "./session";
 
+// Stripe by position in the full list so scrolling doesn't recolor visible rows.
+function rowClass(index: number) {
+  return index % 2 ? "board-row alternate" : "board-row";
+}
+
 function WindowRows({
   count,
   render,
@@ -82,7 +87,7 @@ export function Board({ e, view }: { e: Tournament; view: string }) {
             render={(i) => {
               const m = e.schedule[i];
               return (
-                <div className={"board-row " + color(m)} key={i}>
+                <div className={rowClass(i) + " " + color(m)} key={i}>
                   <span>Q{i + 1}</span>
                   <span>{pair(e, m, "red")}</span>
                   <span>{pair(e, m, "blue")}</span>
@@ -110,7 +115,7 @@ export function Board({ e, view }: { e: Tournament; view: string }) {
             render={(i) => {
               const r = played[i];
               return (
-                <div key={i} className="board-row">
+                <div key={i} className={rowClass(i)}>
                   <span>{r.rank}</span>
                   <span>{e.robots[r.number - 1].id}</span>
                   <span>
