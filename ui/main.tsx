@@ -473,11 +473,12 @@ function Audience({
           {sides.map((side) => (
             <section className={side} key={side}>
               <div className="teams">
-                {s.elim && (stage === "preview" || stage === "calculating") && (
-                  <div className="alliance-heading">
-                    Alliance {seed(s, side)}
-                  </div>
-                )}
+                {s.elim &&
+                  ["preview", "calculating", "results"].includes(stage) && (
+                    <div className="alliance-heading">
+                      Alliance {seed(s, side)}
+                    </div>
+                  )}
                 {s.lineup[side].map((r) => (
                   <div key={r.id}>
                     {stage === "preview" || stage === "calculating" ? (
@@ -488,10 +489,7 @@ function Audience({
                       />
                     ) : stage === "results" ? (
                       s.elim ? (
-                        <div className="rank-change elim-rank">
-                          <span>{r.id}</span>
-                          <span>A{seed(s, side)}</span>
-                        </div>
+                        <div className="rank-change elim-rank">{r.id}</div>
                       ) : (
                         <div className="rank-change">
                           <span>{r.id}</span>

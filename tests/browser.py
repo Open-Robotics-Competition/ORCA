@@ -172,6 +172,12 @@ def check_playoffs(a, field, double, names):
     click("Post results")
     check_animation(field, "Tie")
     expect(field.locator(".winner")).to_have_text("REPLAY REQUIRED")
+    expect(field.locator(".results .alliance-heading")).to_have_text(headings)
+    for status in field.locator(".alliance-status").all():
+        expect(status).to_have_css("color", "rgb(255, 255, 255)")
+    for card in field.locator(".elim-rank").all():
+        expect(card).to_have_text(re.compile(r"^\S+$"))
+        expect(card).to_have_css("justify-items", "center")
     expect(field.locator(".alliance-status")).to_have_text(["MATCH " + key.removeprefix("M") + "-2"] * 2)
     expect(field.locator(".match-id")).to_have_text(key+"-1")
     field.screenshot(path="test-results/replay.png")
