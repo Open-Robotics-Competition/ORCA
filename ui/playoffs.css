@@ -204,19 +204,11 @@
   font-size: min(7.5dvh, 4.8vw);
 }
 
-.elim-live,
-.elim-series {
+.elim-live {
   position: absolute;
   left: var(--center, 50%);
   top: 78%;
   transform: translateX(-50%);
   font: min(3.7dvh, 2vw) Field;
   white-space: nowrap;
-}
-.elim-series {
-  top: 15%;
-  font-size: min(4dvh, 2.4vw);
-  background: #121419;
-  border-radius: 1dvh;
-  padding: 0.6dvh 1vw;
 }

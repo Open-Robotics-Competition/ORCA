@@ -92,6 +92,7 @@ def check_playoffs(a, field, double):
     expect(field.locator(".record,.badges")).to_have_count(0)
     field.screenshot(path="test-results/elim-preview.png")
     click("Start match")
+    expect(field.locator(".elim-live")).to_have_text(headings)
     click("End match")
     expect(field.locator(".calculating .alliance-heading")).to_have_text(headings)
     field.screenshot(path="test-results/elim-calculating.png")

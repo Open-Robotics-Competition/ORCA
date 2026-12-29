@@ -455,7 +455,6 @@ function Audience({ s, timer }: { s: State; timer: string }) {
                 {s.elim && (stage === "preview" || stage === "calculating") && (
                   <div className="alliance-heading">
                     Alliance {seed(s, side)}
-                    {series(s)}
                   </div>
                 )}
                 {s.lineup[side].map((r) => (
@@ -492,10 +491,7 @@ function Audience({ s, timer }: { s: State; timer: string }) {
                 ))}
               </div>
               {s.elim && stage === "running" && (
-                <div className="elim-live">
-                  Alliance {seed(s, side)}
-                  {series(s)}
-                </div>
+                <div className="elim-live">Alliance {seed(s, side)}</div>
               )}
               {s.scores && (stage === "results" || stage === "running") && (
                 <>
@@ -520,9 +516,6 @@ function Audience({ s, timer }: { s: State; timer: string }) {
           {stage === "running" && <div className="clock">{timer}</div>}
           {stage === "calculating" && (
             <div className="calculating-label">CALCULATING SCORES</div>
-          )}
-          {stage === "results" && s.elim?.series && (
-            <div className="elim-series">Series {s.elim.series.join("–")}</div>
           )}
           {stage === "results" ? <Winner s={s} /> : logo(s.game)}
         </>
