@@ -660,13 +660,13 @@ function Schedule({ e, send }: EventProps) {
         <span>* Surrogate</span>
         {!left &&
           !e.playoff &&
-          (pool(e).length >= 4 ? (
+          (pool(e).length >= 3 ? (
             <button className="go" onClick={() => send("select_alliances")}>
               Begin Alliance Selection
             </button>
           ) : (
             <span>
-              Four eligible robots are required. Check inspection on the roster.
+              Three eligible robots are required. Check inspection on the roster.
             </span>
           ))}
         <button onClick={() => downloadSchedule(e)}>Export CSV</button>

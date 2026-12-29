@@ -15,23 +15,30 @@ def eligible(e):
 
 def begin(e, count=None):
     require(e["schedule"] and all(m["result"] for m in e["schedule"]), "Complete qualifications first.")
-    limit = min(MAX_ALLIANCES, len(eligible(e)) // 2)
+    limit = min(MAX_ALLIANCES, (len(eligible(e)) + 1) // 2)
     if count is None:
         count = limit
     require(type(count) is int and 2 <= count <= limit,
-            "Each alliance needs two qualified robots that passed inspection.")
+            "At least three qualified robots must pass inspection for two alliances.")
     return dict(count=count, actions=[], finalized=False, kind="single", extended=True,
                 bronze=False, started=False, history={}, locked=False)
 
 
 def selection(e, p):
     pool = eligible(e)
+    count = p.get("initial_count", p["count"])
     pairs, declined, dropped = [], set(), []
     for action, n in p["actions"]:
-        require(pool and n in pool and len(pairs) < p["count"])
+        require(pool and n in pool and len(pairs) < count)
         if action == "drop":
             pool.remove(n)
             dropped.append(n)
+            count = min(count, len(pairs) + (len(pool) + 1) // 2)
+            require(count >= 2, "At least two alliances are required.")
+            continue
+        if action == "solo":
+            require(len(pool) == 1 and len(pairs) == count - 1)
+            pairs.append([pool.pop()])
             continue
         require(n != pool[0] and n not in declined)
         if action == "accept":
@@ -40,10 +47,11 @@ def selection(e, p):
         else:
             require(action == "decline")
             declined.add(n)
-    captain = pool[0] if pool and len(pairs) < p["count"] else None
-    return dict(pairs=pairs, captain=captain, dropped=dropped, declined=sorted(declined),
+    captain = pool[0] if pool and len(pairs) < count else None
+    return dict(count=count, pairs=pairs, captain=captain, dropped=dropped, declined=sorted(declined),
+                soloAvailable=len(pool) == 1 and len(pairs) == count - 1,
                 available=[n for n in pool[1:] if n not in declined] if captain else [],
-                full=len(pairs) == p["count"], undo=bool(p["actions"]))
+                full=len(pairs) == count, undo=bool(p["actions"]))
 
 
 def topology(p):
@@ -162,7 +170,7 @@ def view(e):
     p = e["playoff"]
     info = selection(e,p)
     rows, podium = bracket(p) if p["finalized"] else ([],None)
-    return dict(info, **{k:p[k] for k in ("count","finalized","kind","extended","bronze","started","locked")},
+    return dict(info, **{k:p[k] for k in ("finalized","kind","extended","bronze","started","locked")},
                 rows=rows, podium=podium)
 
 
@@ -185,17 +193,15 @@ def change(e, cmd):
             require(selection(e,p)["full"])
             p["finalized"] = True
         else:
-            require(action in ("accept","decline","drop") and type(cmd["robot"]) is int)
+            require(action in ("accept","decline","drop","solo") and type(cmd["robot"]) is int)
             p["actions"].append([action,cmd["robot"]])
-            selection(e,p)
-        # A withdrawal can leave too few partners for the original bracket.
-        if action == "drop" or (action == "undo" and "initial_count" in p):
-            limit = p.setdefault("initial_count", p["count"])
-            dropped = sum(a == "drop" for a, _ in p["actions"])
-            p["count"] = min(limit, (len(eligible(e)) - dropped) // 2)
-            require(p["count"] >= 2, "At least four eligible robots must remain.")
-            if not dropped:
-                del p["initial_count"]
+        if not p["finalized"]:
+            info = selection(e,p)
+            if info["dropped"]:
+                p.setdefault("initial_count", p["count"])
+            else:
+                p.pop("initial_count", None)
+            p["count"] = info["count"]
     elif not p["started"]:
         if action == "configure":
             require(cmd["kind"] in TIE_RULE and type(cmd["extended"]) is bool and type(cmd["bronze"]) is bool)
@@ -222,7 +228,7 @@ def restore_playoff(e, raw):
     """Rebuild through the same validated transitions as live control."""
     p = e["playoff"] = begin(e, raw.get("initial_count", raw["count"]))
     for action,n in raw["actions"]:
-        require(action in ("accept","decline","drop"))
+        require(action in ("accept","decline","drop","solo"))
         p = e["playoff"] = change(e,dict(action=action,robot=n))
     if raw["finalized"]:
         e["playoff"] = change(e,dict(action="finalize_alliances"))

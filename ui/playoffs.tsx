@@ -91,7 +91,28 @@ export function Selection({ e, send }: Props) {
           </>
         )}
       </div>
-      {!p.full && !p.available.length && (
+      {p.soloAvailable && (
+        <div className="strip sheet">
+          <b>{id(e, p.captain)} is the last unpaired robot.</b>
+          <button
+            className="go"
+            onClick={() => send("solo", { robot: p.captain })}
+          >
+            Play solo
+          </button>
+          {p.count > 2 ? (
+            <button
+              className="drop"
+              onClick={() => send("drop", { robot: p.captain })}
+            >
+              Drop
+            </button>
+          ) : (
+            <span>Dropping would leave fewer than two alliances.</span>
+          )}
+        </div>
+      )}
+      {!p.full && !p.soloAvailable && !p.available.length && (
         <p>
           No eligible partner remains. Undo a decision or cancel selection to
           return to qualifications.
@@ -100,10 +121,10 @@ export function Selection({ e, send }: Props) {
       <div className="draft-grid">
         <div className="seed-list">
           {seeds(p).map(([a, b], i) => (
-            <div key={i} className={a && !b ? "picking" : ""}>
+            <div key={i} className={a && a === p.captain ? "picking" : ""}>
               <b>A{i + 1}</b>
               <span>{id(e, a)}</span>
-              <span>{id(e, b)}</span>
+              <span>{p.pairs[i]?.length === 1 ? "Solo" : id(e, b)}</span>
             </div>
           ))}
         </div>
@@ -148,6 +169,8 @@ export function Selection({ e, send }: Props) {
                     </td>
                     <td>
                       {!p.full &&
+                        !p.soloAvailable &&
+                        ranked.length - p.dropped.length > 3 &&
                         (!state ||
                           state === "Captain" ||
                           state === "Declined") && (
@@ -433,11 +456,14 @@ function SelectionBoard({ e }: { e: Tournament }) {
     <div className="draft-board">
       <div>
         <h2>ALLIANCES</h2>
-        {seeds(p).map(([a, b], i) => (
-          <div key={i} className={a && !b ? "picking" : ""}>
+        {seeds(p).map((pair, i) => (
+          <div
+            key={i}
+            className={pair[0] && pair[0] === p.captain ? "picking" : ""}
+          >
             ALLIANCE {i + 1}
             <svg viewBox="-3 -62 480 124" preserveAspectRatio="xMinYMid meet">
-              <AlliancePair e={e} pair={[a, b]} width={470} />
+              <AlliancePair e={e} pair={pair} width={470} />
             </svg>
           </div>
         ))}

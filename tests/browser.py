@@ -44,6 +44,18 @@ def check_playoffs(a, field, double):
     click("Decline")
     expect(a.get_by_text("Declined",exact=True)).to_be_visible()
     for i in range(8):
+        if i == 7 and not double:
+            click("Drop")
+            expect(a.get_by_text("Play solo")).to_be_visible()
+            click("Drop")
+            expect(a.locator(".seed-list > div")).to_have_count(7)
+            click("Undo")
+            click("Play solo")
+            expect(field.locator(".draft-board")).to_contain_text("SOLO")
+            click("Undo")
+            expect(a.get_by_text("Play solo")).to_be_visible()
+            click("Undo")
+            expect(a.get_by_text("Play solo")).to_have_count(0)
         click("Accept")
         if i<7:
             expect(a.get_by_text(f"Selecting for A{i+2}",exact=False)).to_be_visible()

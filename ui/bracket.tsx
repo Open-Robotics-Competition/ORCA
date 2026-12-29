@@ -64,6 +64,11 @@ export function AlliancePair({
           </g>
         );
       })}
+      {pair.length === 1 && (
+        <text fontSize="22" y="37" fill="#c5cfde">
+          SOLO
+        </text>
+      )}
     </>
   );
 }

@@ -58,13 +58,39 @@ class PlayoffTests(unittest.TestCase):
         self.send("accept",robot=b)
         self.assertEqual(self.info()["captain"],a)
         self.send("drop",robot=a)
-        self.assertEqual(self.info()["count"], 7)
+        self.assertEqual(self.info()["count"], 8)
         self.assertEqual(restore(backup(self.t.event))["playoff"], self.t.event["playoff"])
         self.assertNotEqual(self.info()["captain"],a)
         self.send("undo")
         self.assertEqual(self.info()["count"], 8)
         self.assertEqual(self.info()["captain"],a)
         self.assertEqual(restore(backup(self.t.event))["playoff"],self.t.event["playoff"])
+
+    def test_last_robot_choice(self):
+        self.send("inspect", id="TEAMA-1", status="Failed")
+        self.send("select_alliances")
+        with self.assertRaises(ValueError):
+            self.send("solo", robot=self.info()["captain"])
+        for _ in range(7):
+            self.send("accept", robot=self.info()["available"][0])
+        last = self.info()["captain"]
+        self.assertTrue(self.info()["soloAvailable"])
+        self.send("drop", robot=last)
+        self.assertEqual(self.info()["count"], 7)
+        self.assertTrue(self.info()["full"])
+        self.assertEqual(restore(backup(self.t.event))["playoff"], self.t.event["playoff"])
+        self.send("undo")
+        self.send("solo", robot=last)
+        self.assertEqual(self.info()["pairs"][-1], [last])
+        self.send("finalize_alliances")
+        self.send("start_bracket")
+        self.send("run", number="QF1")
+        lineup = self.t.snapshot(0, False)["lineup"]
+        self.assertEqual(len(lineup["blue"]), 1)
+        self.send("exit")
+        self.send("simulate_bracket")
+        self.assertTrue(self.info()["podium"])
+        self.assertEqual(restore(backup(self.t.event))["playoff"], self.t.event["playoff"])
 
     def test_brackets(self):
         self.start(8)
@@ -156,7 +182,7 @@ class PlayoffTests(unittest.TestCase):
     def test_inspection_and_lock(self):
         self.send("inspect",id="TEAMA-1",status="Reinspection")
         self.send("select_alliances")
-        self.assertEqual(self.info()["count"], 7)
+        self.assertEqual(self.info()["count"], 8)
         self.assertNotIn(1,self.info()["available"])
         self.assertNotEqual(1,self.info()["captain"])
         self.send("cancel_selection")
