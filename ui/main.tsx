@@ -33,7 +33,7 @@ const logo = (game: string) => (
 );
 const brand = (
   <strong className="brand">
-    <i />
+    <img src="/ORC_logo.png" alt="" />
     ORCA
   </strong>
 );

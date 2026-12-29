@@ -85,15 +85,12 @@ a {
   letter-spacing: -1px;
   display: inline-flex;
   align-items: center;
-  gap: 0.45em;
+  gap: 0.3em;
 }
-.brand i {
-  width: 0.25em;
-  height: 0.83em;
-  background: var(--gold);
-  transform: skew(-20deg);
-  box-shadow: -0.35em 0 var(--gold);
-  margin-left: 0.5em;
+.brand img {
+  height: 1.75em;
+  width: auto;
+  margin-inline: -0.3em;
 }
 [role="alert"],
 [role="status"] {
