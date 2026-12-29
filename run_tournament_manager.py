@@ -279,6 +279,13 @@ app = ProtocolTypeRouter({
 
 storage = EventStorage()
 
+
+def print_display_links(label, host, port):
+    base = f"http://{host}:{port}"
+    print(f"{label:<12}Control   {base}/control", flush=True)
+    print(f"{'':12}Field     {base}/field", flush=True)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="ORCA Gen2 tournament server")
     parser.add_argument("--lan", action="store_true", help="Listen on all IPv4 interfaces")
@@ -288,10 +295,10 @@ if __name__ == "__main__":
     storage = EventStorage(args.database)
     if not (DIST / "index.html").exists():
         parser.error("Build the frontend first with npm run build")
-    print(f"ORCA Gen2   http://localhost:{args.port}", flush=True)
+    print_display_links("ORCA Gen2", "localhost", args.port)
     if args.lan:
-        for ip in socket.gethostbyname_ex(socket.gethostname())[2]:
-            print(f"Network     http://{ip}:{args.port}")
+        for ip in dict.fromkeys(socket.gethostbyname_ex(socket.gethostname())[2]):
+            print_display_links("Network", ip, args.port)
         print(f"Control pairing code   {LAN_CODE}", flush=True)
     uvicorn.run(app, host="0.0.0.0" if args.lan else "127.0.0.1", port=args.port,
                 ws_max_size=16 * 1024 * 1024, ws_ping_interval=5, ws_ping_timeout=10, access_log=False)
