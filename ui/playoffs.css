@@ -214,6 +214,10 @@
 .rank-change.elim-rank {
   grid-template-columns: 66% 34%;
 }
+.rank-change.elim-rank,
+.alliance-status {
+  background: #0008;
+}
 .alliance-status {
   position: absolute;
   top: calc(100% + 1.5dvh);
@@ -222,7 +226,6 @@
   place-items: center;
   height: 5dvh;
   border-radius: 0.4vw;
-  background: #0008;
   color: #ffe170;
   font: min(3.3dvh, 2vw) Field;
 }
