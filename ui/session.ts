@@ -248,6 +248,7 @@ export function useCues(
   const [failed, fail] = useState(false);
   function toggle() {
     if (enabled) {
+      audio.current.forEach((cue) => cue.pause());
       enable(false);
       return;
     }

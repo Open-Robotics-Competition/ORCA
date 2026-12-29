@@ -392,7 +392,18 @@ function TeamCard({
   );
 }
 
-function Audience({ s, timer }: { s: State; timer: string }) {
+function Audience({
+  s,
+  timer,
+  remaining,
+  online,
+}: {
+  s: State;
+  timer: string;
+  remaining: number;
+  online: boolean;
+}) {
+  const sound = useCues(s, remaining, online);
   const [view, setView] = useState("Automatic");
   const e = s.event;
   const choices = ["Automatic"];
@@ -428,6 +439,7 @@ function Audience({ s, timer }: { s: State; timer: string }) {
             <option key={x}>{x}</option>
           ))}
         </select>
+        <button onClick={sound.toggle}>{sound.label}</button>
       </div>
       {stage === "idle" && e ? (
         [selectionPage, bracketPage, resultsPage].includes(board) ? (
@@ -528,25 +540,21 @@ function Audience({ s, timer }: { s: State; timer: string }) {
 function App() {
   const { state, online, pair, error, login, send, timer, remaining } =
     useSession();
-  const sound = useCues(state, remaining, online);
-  const tools = (
-    <>
-      <button onClick={sound.toggle}>{sound.label}</button>
-      <button
-        onClick={() =>
-          document.fullscreenElement
-            ? document.exitFullscreen()
-            : document.documentElement.requestFullscreen()
-        }
-      >
-        Fullscreen
-      </button>
-    </>
+  const fullscreen = (
+    <button
+      onClick={() =>
+        document.fullscreenElement
+          ? document.exitFullscreen()
+          : document.documentElement.requestFullscreen()
+      }
+    >
+      Fullscreen
+    </button>
   );
   return (
     <>
       {field ? (
-        <nav className="tools">{tools}</nav>
+        <nav className="tools">{fullscreen}</nav>
       ) : (
         <nav>
           {brand}
@@ -556,7 +564,7 @@ function App() {
           <a href="/field" target="_blank" rel="noopener">
             Field display ↗
           </a>
-          {tools}
+          {fullscreen}
         </nav>
       )}
       {error && <div role="alert">{error}</div>}
@@ -581,7 +589,12 @@ function App() {
           )}
           {state &&
             (field ? (
-              <Audience s={state} timer={timer} />
+              <Audience
+                s={state}
+                timer={timer}
+                remaining={remaining}
+                online={online}
+              />
             ) : (
               <>
                 {state.controls > 1 && (

@@ -319,10 +319,16 @@ footer button:first-child {
 .tools {
   right: 0;
 }
+.selector {
+  left: 0;
+  display: flex;
+  gap: 10px;
+  font: 14px "Segoe UI", sans-serif;
+}
 .tools:hover,
 .selector:hover,
 .tools:focus-within,
-.selector:focus-within {
+.selector:has(:focus-visible) {
   opacity: 1;
 }
 .audience {

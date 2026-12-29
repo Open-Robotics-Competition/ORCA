@@ -118,7 +118,10 @@ def check_playoffs(a, field, double):
 
 
 def check(url, browser):
-    a, b, field = [browser.new_page(viewport={"width": 1280, "height": 800}) for _ in range(3)]
+    viewport = {"width": 1280, "height": 800}
+    a, b = [browser.new_page(viewport=viewport) for _ in range(2)]
+    displays = browser.new_context(viewport=viewport)
+    field = displays.new_page()
     errors = []
     for page in (a, b, field):
         page.on("pageerror", lambda error: errors.append(str(error)))
@@ -133,6 +136,21 @@ def check(url, browser):
         message = field.locator(".standby p").bounding_box()
         assert brand["y"] + brand["height"] < message["y"]
     field.screenshot(path="test-results/standby.png")
+    expect(a.get_by_text("Sound off")).to_have_count(0)
+    selector = field.locator(".selector")
+    field.get_by_label("Display view").hover()
+    expect(selector).to_have_css("opacity", "1")
+    selector.get_by_text("Sound off").click()
+    expect(selector.get_by_text("Sound on")).to_be_visible()
+    field.mouse.move(640, 400)
+    expect(selector).to_have_css("opacity", "0")
+    other = displays.new_page()
+    other.goto(url + "/field")
+    expect(other.get_by_text("Sound off")).to_have_count(1)
+    other.close()
+    selector.get_by_text("Sound on").click()
+    expect(selector.get_by_text("Sound off")).to_be_visible()
+    field.mouse.move(640, 400)
     a.get_by_text("Standalone test match", exact=True).click()
     expect(a.locator(".cards button").first).to_contain_text("OVERLOAD")
     a.locator(".cards button").filter(has_text="LIFTOFF").click()
@@ -422,6 +440,7 @@ def check(url, browser):
         assert label.evaluate("el=>el.scrollHeight <= el.parentElement.clientHeight * 0.36 + 1")
     for page in (a, field):
         page.close()
+    displays.close()
     assert not errors, errors
 
 

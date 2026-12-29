@@ -58,7 +58,7 @@ Use Export event between matches for a versioned JSON copy. Import creates a sep
 ## Standalone practice
 
 1. Choose Standalone test match, then LIFTOFF or OVERLOAD. Open as many field and control tabs as needed.
-2. Select Sound off on one device to enable cues. Move the pointer to the top of the field display for the view selector on the left and sound/fullscreen on the right.
+2. On each field display, hover over the top left to reveal the view selector and sound button. Select Sound off to enable match cues in that window. Sound starts off on each page load. Fullscreen is at the top right.
 3. Start the countdown, score with the buttons or type counts and press Enter. Flip changes just the local control layout.
 4. Wait two minutes or choose End match. Simulate current match replaces scores and jumps to review. Scores are hidden from the field during review.
 5. Post results, edit if needed, then Finish test to discard the temporary match. Reset clears the scores and returns to preview.
