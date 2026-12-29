@@ -324,12 +324,14 @@ function Winner({ s }: { s: State }) {
   );
 }
 
-function PreviewTeam({
+function TeamCard({
   robot,
   event,
+  showStandings,
 }: {
   robot: Entry;
   event: Tournament | null;
+  showStandings: boolean;
 }) {
   const record = event?.rankings.find(
     (row) => event.robots[row.number - 1].id === robot.id,
@@ -338,11 +340,15 @@ function PreviewTeam({
     <div className="identity">
       <div>
         {robot.id}
-        <div className="record">
-          <div>W/L</div>
-          {record?.wins ?? 0}-{record?.losses ?? 0}
-        </div>
-        <small>#{robot.rank}</small>
+        {showStandings && (
+          <>
+            <div className="record">
+              <div>W/L</div>
+              {record?.wins ?? 0}-{record?.losses ?? 0}
+            </div>
+            <small>#{robot.rank}</small>
+          </>
+        )}
       </div>
       <span>{robot.team}</span>
       <span>{robot.name}</span>
@@ -398,8 +404,12 @@ function Audience({ s, timer }: { s: State; timer: string }) {
               <div className="teams">
                 {s.lineup[side].map((r) => (
                   <div key={r.id}>
-                    {stage === "preview" ? (
-                      <PreviewTeam robot={r} event={s.number ? e : null} />
+                    {stage === "preview" || stage === "calculating" ? (
+                      <TeamCard
+                        robot={r}
+                        event={s.number ? e : null}
+                        showStandings={stage === "preview"}
+                      />
                     ) : stage === "results" ? (
                       <div className="rank-change">
                         <span>{r.id}</span>

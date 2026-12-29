@@ -434,7 +434,8 @@
   color: #c5cfde;
   font-size: 0.8em;
 }
-.preview .teams {
+.preview .teams,
+.calculating .teams {
   gap: 2dvh;
   top: 46%;
   translate: none;

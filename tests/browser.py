@@ -128,6 +128,11 @@ def check(url, browser):
     expect(field.locator(".red strong")).to_have_text("19")
     a.get_by_text("End match").click()
     expect(field.locator(".calculating-label")).to_be_visible()
+    cards = field.locator(".calculating .identity")
+    expect(cards).to_have_count(4)
+    expect(cards.locator(".record, small")).to_have_count(0)
+    expect(cards.first).to_have_text("TEAMA-1TEAM ARobot A")
+    assert cards.last.bounding_box()["y"] + cards.last.bounding_box()["height"] < field.locator(".calculating-label").bounding_box()["y"]
     field.screenshot(path="test-results/calculating.png")
     a.get_by_text("Post results").click()
     expect(field.locator(".winner")).to_have_text("RED WINS!")
