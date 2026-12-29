@@ -1,0 +1,229 @@
+"""Derive alliance selection, bracket progression and placements from saved decisions."""
+from copy import deepcopy
+from events import require, validate_result
+from qualification import rankings
+
+MAX_ALLIANCES = 8
+# A bracket format owns its tie policy, independent of qualification scoring.
+TIE_RULE = {"single": "replay", "double": "replay"}
+
+
+def eligible(e):
+    return [r["number"] for r in rankings(e["robots"], e["schedule"])
+            if r["matches_played"] and e["robots"][r["number"]-1]["status"] == "Passed"]
+
+
+def begin(e, count):
+    require(e["schedule"] and all(m["result"] for m in e["schedule"]), "Complete qualifications first.")
+    require(type(count) is int and 2 <= count <= min(MAX_ALLIANCES, len(eligible(e)) // 2),
+            "Each alliance needs two qualified robots that passed inspection.")
+    return dict(count=count, actions=[], finalized=False, kind="single", extended=True,
+                bronze=False, started=False, history={}, locked=False)
+
+
+def selection(e, p):
+    pool = eligible(e)
+    pairs, declined, dropped = [], set(), []
+    for action, n in p["actions"]:
+        require(pool and n in pool and len(pairs) < p["count"])
+        if action == "drop":
+            pool.remove(n)
+            dropped.append(n)
+            continue
+        require(n != pool[0] and n not in declined)
+        if action == "accept":
+            pairs.append([pool.pop(0), n])
+            pool.remove(n)
+        else:
+            require(action == "decline")
+            declined.add(n)
+    captain = pool[0] if pool and len(pairs) < p["count"] else None
+    return dict(pairs=pairs, captain=captain, dropped=dropped, declined=sorted(declined),
+                available=[n for n in pool[1:] if n not in declined] if captain else [],
+                full=len(pairs) == p["count"], undo=bool(p["actions"]))
+
+
+def topology(p):
+    """References are seed numbers or W/L followed by a previous match key."""
+    n = p["count"]
+    double = p["kind"] == "double"
+    nodes = []
+    def add(key, red, blue):
+        nodes.append((key, red, blue))
+    if double:
+        if n > 4:
+            for i, (a,b) in enumerate([(1,8),(4,5),(2,7),(3,6)],1):
+                add(f"M{i}",a,b)
+            add("M5","LM1","LM2")
+            add("M6","LM3","LM4")
+            add("M7","WM1","WM2")
+            add("M8","WM3","WM4")
+            add("M9","WM5","LM8")
+            add("M10","WM6","LM7")
+            add("M11","WM9","WM10")
+            add("M12","WM7","WM8")
+            add("M13","WM11","LM12")
+            final = ("WM12","WM13")
+        elif n > 2:
+            add("M1",1,4)
+            add("M2",2,3)
+            add("M3","LM1","LM2")
+            add("M4","WM1","WM2")
+            add("M5","WM3","LM4")
+            final = ("WM4","WM5")
+        else:
+            add("M1",1,2)
+            final = ("WM1","LM1")
+    elif n > 2:
+        if n > 4:
+            for i, (a,b) in enumerate([(1,8),(4,5),(2,7),(3,6)],1):
+                add(f"QF{i}",a,b)
+            add("SF1","WQF1","WQF2")
+            add("SF2","WQF3","WQF4")
+        else:
+            add("SF1",1,4)
+            add("SF2",2,3)
+        if p["bronze"]:
+            add("P3","LSF1","LSF2")
+        final = ("WSF1","WSF2")
+    else:
+        final = (1,2)
+    add("F1",*final)
+    if p["extended"]:
+        add("F2",*final)
+        if not double:
+            add("F3",*final)
+    return nodes
+
+
+def bracket(p):
+    """None is unresolved. Zero is a bye, including a missing lower bracket entrant."""
+    rows, resolved, blocked = [], {}, set()
+    ancestors = {}
+    series = [0,0]
+    champion = runner = None
+    def slot(ref):
+        if isinstance(ref,int):
+            return ref if ref <= p["count"] else 0
+        return resolved[ref]
+    for key, a, b in topology(p):
+        final = key.startswith("F")
+        red, blue = slot(a), slot(b)
+        history = p["history"].get(key, [])
+        latest = history[-1] if history else None
+        deps = [x[1:] for x in (a,b) if isinstance(x,str)]
+        if final and key != "F1":
+            deps.append("F"+str(int(key[1])-1))
+        bye = 0 in (red,blue)
+        skipped = final and champion is not None
+        ready = bool(red and blue and not skipped and
+                     (not final or sum(series) == int(key[1])-1))
+        require(not history or ready, "Invalid playoff sequence.")
+        ancestors[key] = set(deps).union(*(ancestors[d] for d in deps))
+        if history:
+            blocked.update(ancestors[key])
+        winner = loser = None
+        if bye:
+            winner, loser = (blue if red == 0 else red), 0
+        replay = bool(latest and latest["red"] == latest["blue"] and TIE_RULE[p["kind"]] == "replay")
+        if latest and not replay:
+            winner, loser = (red,blue) if latest["red"] > latest["blue"] else (blue,red)
+        resolved["W"+key], resolved["L"+key] = winner, loser
+        suffix = replay or len(history) > 1
+        scores = [dict(label=f"{key}-{i}" if suffix else key, red=r["red"], blue=r["blue"])
+                  for i,r in enumerate(history,1)]
+        label = scores[-1]["label"] if scores else key
+        rows.append(dict(key=key, label=label, next=f"{key}-{len(history)+1}" if replay else label,
+                         red=red, blue=blue, sources=[a,b], bye=bye, skipped=skipped, replay=replay,
+                         ready=ready and not winner, history=scores, series=series.copy() if final and p["extended"] else None))
+        if final and winner:
+            series[int(winner == blue)] += 1
+            if (not p["extended"] or max(series) == 2 or
+                    (p["kind"] == "double" and (winner == red or key == "F2"))):
+                champion, runner = winner, loser
+    for row in rows:
+        row["editable"] = bool(row["history"] and row["key"] not in blocked and not p["locked"])
+    third = []
+    if p["count"] > 2:
+        if p["kind"] == "double":
+            third = [resolved["LM13" if p["count"] > 4 else "LM5"]]
+        elif p["bronze"]:
+            third = [resolved["WP3"]]
+        else:
+            third = [v for v in (resolved["LSF1"],resolved["LSF2"]) if v != 0]
+    podium = [[champion],[runner],third] if champion and all(third) else None
+    return rows, podium
+
+
+def view(e):
+    p = e["playoff"]
+    info = selection(e,p)
+    rows, podium = bracket(p) if p["finalized"] else ([],None)
+    return dict(info, **{k:p[k] for k in ("count","finalized","kind","extended","bronze","started","locked")},
+                rows=rows, podium=podium)
+
+
+def change(e, cmd):
+    action = cmd["action"]
+    p = deepcopy(e.get("playoff"))
+    if not p:
+        require(action == "select_alliances")
+        return begin(e, cmd["count"])
+    if p["locked"]:
+        require(action == "reopen")
+        p["locked"] = False
+    elif not p["finalized"]:
+        if action == "cancel_selection":
+            return None
+        if action == "undo":
+            require(p["actions"])
+            p["actions"].pop()
+        elif action == "finalize_alliances":
+            require(selection(e,p)["full"])
+            p["finalized"] = True
+        else:
+            require(action in ("accept","decline","drop") and type(cmd["robot"]) is int)
+            p["actions"].append([action,cmd["robot"]])
+            selection(e,p)
+    elif not p["started"]:
+        if action == "configure":
+            require(cmd["kind"] in TIE_RULE and type(cmd["extended"]) is bool and type(cmd["bronze"]) is bool)
+            p.update(kind=cmd["kind"], extended=cmd["extended"],
+                     bronze=cmd["bronze"] and cmd["kind"]=="single" and p["count"]>=4)
+        else:
+            require(action=="start_bracket")
+            p["started"] = True
+    else:
+        require(action=="lock" and bracket(p)[1])
+        p["locked"] = True
+    return p
+
+
+def save(p, key, outcome, editing):
+    history = p["history"].setdefault(key, [])
+    if editing:
+        history[-1] = outcome
+    else:
+        history.append(outcome)
+
+
+def restore_playoff(e, raw):
+    """Rebuild through the same validated transitions as live control."""
+    p = e["playoff"] = begin(e,raw["count"])
+    for action,n in raw["actions"]:
+        require(action in ("accept","decline","drop"))
+        p = e["playoff"] = change(e,dict(action=action,robot=n))
+    if raw["finalized"]:
+        e["playoff"] = change(e,dict(action="finalize_alliances"))
+        p = e["playoff"] = change(e,dict(raw,action="configure"))
+    if raw["started"]:
+        p = e["playoff"] = change(e,dict(action="start_bracket"))
+    for key, _, _ in topology(p):
+        for outcome in raw["history"].get(key,[]):
+            row = next(m for m in bracket(p)[0] if m["key"] == key)
+            require(p["started"] and row["ready"] and outcome["scores"])
+            save(p,key,validate_result(e["game"],outcome),False)
+    require(set(raw["history"]) == set(p["history"]))
+    if raw["locked"]:
+        e["playoff"] = change(e,dict(action="lock"))
+

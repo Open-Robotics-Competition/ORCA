@@ -1,5 +1,6 @@
 """One active local event, with independent practice and qualification runs."""
 import random
+import playoffs
 from copy import deepcopy
 
 from events import Store, create, legacy, metadata, require, restore, roster, samples, STATUSES
@@ -66,9 +67,15 @@ class Tournament:
                     require(m.stage in ("preview","calculating","results"))
                     if action == "save":
                         require(m.stage != "preview")
-                        rows = e["schedule"].copy()
-                        rows[self.number-1] = dict(rows[self.number-1], result=result(m.game, m.scores))
-                        self.event = dict(e, schedule=rows)
+                        outcome = result(m.game, m.scores)
+                        if isinstance(self.number, str):
+                            p = deepcopy(e["playoff"])
+                            playoffs.save(p, self.number, outcome, self.editing)
+                            self.event = dict(e, playoff=p)
+                        else:
+                            rows = e["schedule"].copy()
+                            rows[self.number-1] = dict(rows[self.number-1], result=outcome)
+                            self.event = dict(e, schedule=rows)
                     m.reset("idle")
                     self.number, self.editing = None, False
                     return
@@ -98,6 +105,20 @@ class Tournament:
         if action == "close":
             self.event = None
             m.reset("idle")
+        elif action == "select_alliances" or (e.get("playoff") and action not in ("run","correct","simulate_bracket")):
+            self.event = dict(e, playoff=playoffs.change(e,cmd))
+        elif action == "simulate_bracket":
+            p = deepcopy(e["playoff"])
+            require(e["test"] and p["started"] and not p["locked"])
+            for _ in range(100):
+                matches, podium = playoffs.bracket(p)
+                if podium:
+                    break
+                match = next((x for x in matches if x["ready"]),None)
+                require(match)
+                playoffs.save(p,match["key"],result(e["game"],simulate(e["game"],random)),False)
+            require(playoffs.bracket(p)[1])
+            self.event = dict(e, playoff=p)
         elif action == "details":
             updated = metadata(cmd)
             require(not rows or updated["game"] == e["game"])
@@ -121,8 +142,16 @@ class Tournament:
             self.event = dict(e, schedule=e["draft"], draft=None)
         elif action in ("run", "correct"):
             number = cmd["number"]
-            require(type(number) == int and 1 <= number <= len(rows))
-            old = rows[number-1]["result"]
+            p = e.get("playoff")
+            if p:
+                require(p["started"] and not p["locked"])
+                node = next((r for r in playoffs.bracket(p)[0] if r["key"] == number),None)
+                require(node and node["editable" if action=="correct" else "ready"],
+                        "Match unavailable or a dependent match has already been played.")
+                old = p["history"][number][-1] if action == "correct" else None
+            else:
+                require(type(number) == int and 1 <= number <= len(rows))
+                old = rows[number-1]["result"]
             self.number, self.editing = number, action == "correct"
             m.game = e["game"]
             m.reset("calculating" if self.editing else "preview")
@@ -157,9 +186,26 @@ class Tournament:
             public["rankings"] = table
             if control:
                 public.update({k:e[k] for k in ("location","description","eventId","metrics")})
+            public["playoff"] = playoffs.view(e) if e.get("playoff") else None
             state["event"] = public
         if self.match.stage != "idle":
-            if self.number:
+            if isinstance(self.number, str):
+                info = public["playoff"]
+                node = next(x for x in info["rows"] if x["key"] == self.number)
+                row = {side:info["pairs"][node[side]-1] for side in ("red","blue")}
+                row["surrogates"] = []
+                label = node["label"] if self.editing else node["next"]
+                series = node["series"]
+                if self.match.stage == "results":
+                    outcome = result(self.match.game, self.match.scores)
+                    if outcome["red"] == outcome["blue"]:
+                        if label == self.number:
+                            label += "-1"
+                    elif series:
+                        series = series.copy()
+                        series[int(outcome["blue"] > outcome["red"])] += 1
+                state["elim"] = dict(label=label, red=node["red"], blue=node["blue"], series=series)
+            elif self.number:
                 row = schedule[self.number-1]
             else:
                 robots = samples(4)
@@ -168,7 +214,7 @@ class Tournament:
                 table = rankings(robots, schedule)
             before = {r["number"]:r["rank"] for r in table}
             after = before
-            if self.match.stage == "results":
+            if self.match.stage == "results" and not isinstance(self.number,str):
                 outcome = result(self.match.game, self.match.scores)
                 after = {r["number"]:r["rank"] for r in rankings(robots, schedule, self.number or 1, outcome)}
             state["lineup"] = {side:[dict(id=robots[i-1]["id"],team=robots[i-1]["team"],

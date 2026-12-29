@@ -1,0 +1,102 @@
+import unittest
+from copy import deepcopy
+
+from events import backup, restore
+from qualification import generate
+from tournament import Tournament
+from playoffs import bracket, save
+
+
+class PlayoffTests(unittest.TestCase):
+    def setUp(self):
+        self.t = Tournament(":memory:")
+        self.addCleanup(self.t.store.db.close)
+        self.send("new",name="Test",date="2026-12-01",game="LIFTOFF",test=True,count=16)
+        self.send("generate",generate(self.t.event["robots"],"Standard",1,1,42))
+        self.send("finalize")
+        self.send("remaining")
+
+    def send(self, action, generated=None, **args):
+        self.t.apply(dict(self.t.match.snapshot(0,True),action=action,**args),0,generated)
+
+    def info(self):
+        return self.t.snapshot(0,False)["event"]["playoff"]
+
+    def start(self, count, double=False):
+        self.send("select_alliances",count=count)
+        for _ in range(count):
+            self.send("accept",robot=self.info()["available"][0])
+        self.send("finalize_alliances")
+        self.send("configure",kind="double" if double else "single",extended=True,bronze=False)
+        self.send("start_bracket")
+
+    def test_selection(self):
+        self.send("select_alliances",count=8)
+        a,b = self.info()["available"][:2]
+        self.send("decline",robot=a)
+        with self.assertRaises(ValueError):
+            self.send("accept",robot=a)
+        self.send("accept",robot=b)
+        self.assertEqual(self.info()["captain"],a)
+        self.send("drop",robot=a)
+        self.assertNotEqual(self.info()["captain"],a)
+        self.send("undo")
+        self.assertEqual(self.info()["captain"],a)
+        self.assertEqual(restore(backup(self.t.event))["playoff"],self.t.event["playoff"])
+
+    def test_brackets(self):
+        self.start(8)
+        for count in range(2,9):
+            for kind in ("single","double"):
+                for extended in (True,False):
+                    for bronze in (True,False) if count>=4 and kind=="single" else (False,):
+                        for blue in (True,False):
+                            p = dict(self.t.event["playoff"], count=count,kind=kind,extended=extended,
+                                     bronze=bronze, history={})
+                            for _ in range(17):
+                                rows, podium = bracket(p)
+                                if podium:
+                                    break
+                                node = next(m for m in rows if m["ready"])
+                                self.assertNotEqual(node["red"],node["blue"])
+                                save(p,node["key"],dict(red=int(not blue),blue=int(blue)),False)
+                            self.assertTrue(podium)
+                            places = sum(podium,[])
+                            self.assertEqual(len(set(places)),len(places))
+                            self.assertEqual(len(places),min(count,4 if kind=="single" and not bronze else 3))
+                            expected = count-1+int(bronze)+int(extended) if kind=="single" else 2*count-2+int(extended and blue)
+                            self.assertEqual(len(p["history"]),expected)
+
+    def test_replays(self):
+        self.start(4)
+        original = deepcopy(self.t.event["schedule"])
+        for goal,label in [(0,"SF1-1"),(0,"SF1-2"),(1,"SF1-3")]:
+            self.send("run",number="SF1")
+            self.send("simulate")
+            for side, data in self.t.match.scores.items():
+                for key in data:
+                    self.send("set",side=side,key=key,value=goal if key=="goal" and side=="red" else 0)
+            self.send("post")
+            self.assertEqual(self.t.snapshot(0,False)["elim"]["label"],label)
+            self.send("save")
+        self.assertEqual(len(self.info()["rows"][0]["history"]),3)
+        self.send("correct",number="SF1")
+        self.send("exit")
+        self.send("simulate_bracket")
+        with self.assertRaises(ValueError):
+            self.send("correct",number="SF1")
+        self.assertEqual(self.t.event["schedule"],original)
+        self.send("lock")
+        with self.assertRaises(ValueError):
+            self.send("undo")
+        self.assertEqual(restore(backup(self.t.event))["playoff"],self.t.event["playoff"])
+        self.send("reopen")
+        self.assertFalse(self.info()["locked"])
+
+    def test_final_split(self):
+        self.start(2)
+        p = self.t.event["playoff"]
+        for key in ("F1","F2","F3"):
+            save(p,key,dict(red=int(key!="F2"),blue=int(key=="F2")),False)
+        self.assertEqual(bracket(p)[1],[[1],[2],[]])
+

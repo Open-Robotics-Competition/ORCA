@@ -113,6 +113,9 @@ def restore(bundle):
                 and all(type(i) == int and i in ids for i in m["surrogates"]), "Invalid match assignments.")
         event["schedule"].append(dict(red=m["red"], blue=m["blue"], surrogates=m["surrogates"],
                                       batch=int(m["batch"]), result=validate_result(event["game"], m["result"])))
+    if data.get("playoff"):
+        from playoffs import restore_playoff
+        restore_playoff(event, data["playoff"])
     return event
 
 
