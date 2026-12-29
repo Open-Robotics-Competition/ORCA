@@ -272,21 +272,6 @@ button[aria-pressed="true"] {
 input::-webkit-inner-spin-button {
   appearance: none;
 }
-@media (min-width: 741px) {
-  .overload {
-    grid-template-columns: 1fr clamp(180px, 22vw, 280px) 1fr;
-    grid-template-rows: auto 1fr;
-    row-gap: 0;
-  }
-  .overload .alliance {
-    grid-row: 1 / 3;
-    display: grid;
-    grid-template-rows: subgrid;
-  }
-  .owners {
-    grid-area: 2 / 2;
-  }
-}
 .owners div {
   gap: 5px;
   padding: 6px 0;
@@ -297,9 +282,6 @@ input::-webkit-inner-spin-button {
   padding: 0;
   min-height: clamp(44px, 6vh, 68px);
   text-transform: capitalize;
-}
-.owners .neutral {
-  flex: 1.3;
 }
 .owners button[aria-pressed="true"]:not(.neutral) {
   background: var(--accent);
@@ -629,5 +611,178 @@ footer button:first-child {
 
   .lobby {
     margin: 4vh auto;
+  }
+}
+
+/* Keep the scale switches in the shared row, above both panel backgrounds. */
+.console.wide {
+  max-width: 1840px;
+}
+.overload .red {
+  --panel: #4a0b0b;
+  --accent: #c33535;
+}
+.overload .blue {
+  --panel: #0b0d4c;
+  --accent: #3838c8;
+}
+.overload header {
+  background: transparent;
+  text-transform: uppercase;
+  font-family: Field;
+  gap: 2%;
+  padding: 0 3%;
+  min-height: clamp(72px, 10vh, 104px);
+}
+.overload header b {
+  font-size: clamp(29px, 3.75vw, 68px);
+  font-weight: normal;
+}
+.overload .total {
+  font-size: clamp(13px, 1.55vw, 28px);
+  display: flex;
+  column-gap: 0.8em;
+  flex-wrap: wrap;
+}
+.overload .badges {
+  gap: 0.55vw;
+}
+.overload .badges small {
+  font: clamp(11px, 1.1vw, 20px) Field;
+  width: clamp(84px, 8.5vw, 158px);
+  padding: 0.15em 0;
+  margin: 0;
+  text-align: center;
+  border-radius: 0;
+  white-space: nowrap;
+}
+.overload .badges small:not(.met) {
+  background: #5a5d62;
+}
+.overload .owners button {
+  flex: 1;
+  font: clamp(14px, 1.1vw, 20px) Field;
+  text-transform: uppercase;
+}
+.overload .owners button[aria-pressed="false"] {
+  background: #464a50;
+}
+.overload .row input {
+  background: #f5f6fa;
+  color: #161a20;
+}
+@media (min-width: 741px) {
+  .panels.overload {
+    --step: clamp(72px, 9.5vh, 80px);
+    --target: clamp(44px, 6vh, 48px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto;
+    gap: 0 2.25%;
+  }
+  .overload .alliance {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: 1 / 3;
+    border-radius: clamp(14px, 1.45vw, 26px);
+    padding-bottom: 14px;
+  }
+  .overload .alliance:first-child {
+    grid-column: 1;
+  }
+  .overload .alliance:last-child {
+    grid-column: 2;
+  }
+  .overload .owners {
+    grid-area: 2 / 1 / 3 / 3;
+    place-self: start center;
+    width: 35%;
+    z-index: 1;
+  }
+  .overload .owners div,
+  .overload .row {
+    padding: 0;
+    border: none;
+    height: var(--step);
+  }
+  .overload .owners button,
+  .overload .row :is(input, button) {
+    min-height: var(--target);
+    height: var(--target);
+  }
+  .overload .alliance fieldset {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "scale1 scale1" "scale2 scale2" "scale3 scale3"
+      "major ground" "minor walls";
+  }
+  .overload .alliance:last-child fieldset {
+    grid-template-areas:
+      "scale1 scale1" "scale2 scale2" "scale3 scale3"
+      "ground major" "walls minor";
+  }
+  .overload [data-score="scale1_blocks"] {
+    grid-area: scale1;
+  }
+  .overload [data-score="scale2_blocks"] {
+    grid-area: scale2;
+  }
+  .overload [data-score="scale3_blocks"] {
+    grid-area: scale3;
+  }
+  .overload [data-score="major_foul"] {
+    grid-area: major;
+  }
+  .overload [data-score="minor_foul"] {
+    grid-area: minor;
+  }
+  .overload [data-score="walls"] {
+    grid-area: walls;
+  }
+  .overload [data-score="ground"] {
+    grid-area: ground;
+  }
+  .overload .row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 3%;
+    width: 82%;
+    justify-self: center;
+    align-content: end;
+  }
+  .overload .row label {
+    grid-column: 1/-1;
+    font: clamp(13px, 1.25vw, 22px) Field;
+    text-align: center;
+    text-transform: uppercase;
+  }
+  .overload .row :is(button, input) {
+    width: 100%;
+    min-width: 0;
+    font: clamp(20px, 1.9vw, 34px) Field;
+  }
+  .overload [data-score$="_blocks"] {
+    width: 54%;
+    justify-self: start;
+    margin-left: 7%;
+    align-content: center;
+  }
+  .overload .alliance:last-child [data-score$="_blocks"] {
+    justify-self: end;
+    margin: 0 7% 0 0;
+  }
+  .overload [data-score$="_blocks"] label {
+    display: none;
+  }
+}
+@media (max-width: 950px) {
+  .overload .badges {
+    flex-direction: column;
+  }
+  .overload .total {
+    flex-direction: column;
+  }
+  .overload .row:not([data-score$="_blocks"]) {
+    width: 94%;
   }
 }

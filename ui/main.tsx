@@ -42,13 +42,25 @@ function Alliance({ s, side, send }: { s: State; side: string; send: Send }) {
   return (
     <section className={"alliance " + side}>
       <header>
-        <div>
-          <b>{teams[side].join("  /  ").toUpperCase()}</b>
-          <Indicators s={s} side={side} />
-        </div>
-        <div className="total">
-          {score.total} <small>{score.rp} RP</small>
-        </div>
+        {s.game === "OVERLOAD" ? (
+          <>
+            <div className="total">
+              Score {score.total} <span>RP {score.rp}</span>
+            </div>
+            <b title={teams[side].join(" / ")}>{side}</b>
+            <Indicators s={s} side={side} />
+          </>
+        ) : (
+          <>
+            <div>
+              <b>{teams[side].join("  /  ").toUpperCase()}</b>
+              <Indicators s={s} side={side} />
+            </div>
+            <div className="total">
+              {score.total} <small>{score.rp} RP</small>
+            </div>
+          </>
+        )}
       </header>
       <fieldset disabled={["countdown", "results"].includes(s.stage)}>
         {Object.entries(score.values)
@@ -59,7 +71,7 @@ function Alliance({ s, side, send }: { s: State; side: string; send: Send }) {
               send("adjust", { side, key, value: n });
             const id = side + " " + labels[key];
             return (
-              <div key={key} className="row">
+              <div key={key} className="row" data-score={key}>
                 <label>{labels[key]}</label>
                 {key === "p1" || key === "p2" ? (
                   ["None", "Partial", "Full"].map((name, i) => (
@@ -154,7 +166,7 @@ function Control({ s, timer, send }: { s: State; timer: string; send: Send }) {
       </main>
     );
   return (
-    <main className="console">
+    <main className={s.game === "OVERLOAD" ? "console wide" : "console"}>
       <div className="matchbar">
         <div>
           {logo(s.game)}

@@ -70,8 +70,14 @@ def check(url, browser):
         field.screenshot(path=f"test-results/preview-{width}.png")
     a.get_by_label("Scale 1 blue").click()
     expect(a.locator(".blue .total")).to_contain_text("15")
-    for width, height in [(1536, 723), (768, 1024), (1024, 768)]:
+    for width, height in [(1768, 900), (1536, 723), (768, 1024), (1024, 768)]:
         a.set_viewport_size({"width": width, "height": height})
+        a.screenshot(path=f"test-results/control-{width}.png")
+        left = a.locator(".alliance.red").bounding_box()
+        right = a.locator(".alliance.blue").bounding_box()
+        switches = a.locator(".owners").bounding_box()
+        assert switches["x"] < left["x"] + left["width"]
+        assert switches["x"] + switches["width"] > right["x"]
         for n in range(1, 4):
             owner = a.get_by_label(f"Scale {n} neutral").bounding_box()
             for side in ("red", "blue"):
@@ -84,6 +90,11 @@ def check(url, browser):
     a.screenshot(path="test-results/overload.png")
     a.on("dialog", lambda dialog: dialog.accept())
     a.get_by_text("Simulate current match").click()
+    expect(a.get_by_text("Post results")).to_be_visible()
+    blocks = sum(int(a.get_by_label(f"{side} {label}", exact=True).input_value())
+                 for side in ("red", "blue")
+                 for label in ("Scale 1", "Scale 2", "Scale 3", "Ground"))
+    assert 36 <= blocks <= 56
     a.get_by_text("Post results").click()
     expect(field.locator(".breakdown")).to_have_count(2)
     a.get_by_text("Finish test").click()
