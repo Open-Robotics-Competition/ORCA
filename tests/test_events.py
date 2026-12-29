@@ -25,6 +25,13 @@ class EventTests(unittest.TestCase):
         state = self.t.match.snapshot(0, True)
         self.t.apply(dict(state, action=action, **kwargs), 0, generated)
 
+    def test_generation_progress(self):
+        for mode in ("Standard", "Round-robin"):
+            completed = []
+            args = (samples(8), mode, 2, 5, 42)
+            self.assertEqual(generate(*args, progress=completed.append), generate(*args))
+            self.assertEqual(completed, [1, 2, 3, 4, 5])
+
     def setup_schedule(self, test=True):
         self.send("new", name="Local", date="2026-01-01", game="LIFTOFF", test=test, count=7)
         if not test:

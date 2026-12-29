@@ -65,6 +65,38 @@ class Room:
         for client in self.clients:
             client.updated.set()
 
+    async def generate_schedule(self, robots, cmd):
+        loop = asyncio.get_running_loop()
+        total = cmd["iterations"]
+        require(type(total) is int and total > 0, "Choose a positive iteration count.")
+        job = {"completed": 0, "total": total}
+        tournament = self.tournament
+        next_update = time.monotonic() + 0.1
+
+        def publish_progress(completed):
+            if tournament.generation is job:
+                job["completed"] = completed
+                for client in self.clients:
+                    if client.control:
+                        client.updated.set()
+
+        def report(completed):
+            # Throttle in the worker before queueing work on the server loop.
+            nonlocal next_update
+            now = time.monotonic()
+            if now >= next_update:
+                next_update = now + 0.1
+                loop.call_soon_threadsafe(publish_progress, completed)
+
+        tournament.generation = job
+        publish_progress(0)
+        try:
+            return await asyncio.to_thread(generate, robots, cmd["mode"], cmd["batches"],
+                                           total, progress=report)
+        finally:
+            tournament.generation = None
+            self.notify()
+
     async def clock(self):
         last_sync = 0
         while True:
@@ -157,14 +189,7 @@ class Display(AsyncWebsocketConsumer):
                 event = tournament.event
                 require(event and not event["schedule"] and tournament.match.stage == "idle")
                 require(len(event["robots"]) >= 4, "At least four robots are required.")
-                tournament.busy = True
-                room.notify()
-                try:
-                    generated = await asyncio.to_thread(generate, event["robots"], cmd["mode"],
-                                                        cmd["batches"], cmd["iterations"])
-                finally:
-                    tournament.busy = False
-                    room.notify()
+                generated = await room.generate_schedule(event["robots"], cmd)
             tournament.apply(cmd, time.monotonic(), generated)
             room.notify()
         except (TypeError, ValueError, LookupError, AttributeError, RecursionError, sqlite3.Error) as error:

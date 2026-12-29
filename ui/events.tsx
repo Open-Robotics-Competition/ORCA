@@ -777,6 +777,31 @@ function Rankings({ e }: { e: Tournament }) {
   );
 }
 
+function ScheduleProgress({ generation }: Pick<State, "generation">) {
+  const completed = generation?.completed;
+  const total = generation?.total;
+  return (
+    <div className="schedule-progress">
+      <div>
+        <b>Generating schedule…</b>
+        {generation && (
+          <span>
+            {generation.completed.toLocaleString()} /{" "}
+            {generation.total.toLocaleString()} iterations
+            {" · "}
+            {Math.floor((100 * generation.completed) / generation.total)}%
+          </span>
+        )}
+      </div>
+      <progress
+        aria-label="Schedule generation"
+        value={completed}
+        max={total}
+      />
+    </div>
+  );
+}
+
 export function Workspace({
   s,
   send,
@@ -865,7 +890,7 @@ export function Workspace({
           <span>{e.date}</span>
         </div>
         {current !== "Standalone test match" && <h1>{current}</h1>}
-        {s.busy && <p>Generating schedule…</p>}
+        {s.busy && <ScheduleProgress generation={s.generation} />}
         <fieldset disabled={s.busy}>
           {current === selectionPage && <Selection e={e} send={send} />}
           {current === bracketPage && <BracketControl e={e} send={send} />}

@@ -282,6 +282,19 @@ def check(url, browser):
     expect(a.locator(".metrics")).to_be_visible()
     expect(field.locator(".team-board")).to_be_visible()
     a.screenshot(path="test-results/generate.png")
+    a.get_by_label("Iterations").fill("20000")
+    a.get_by_text("Regenerate", exact=True).click()
+    bar = a.get_by_role("progressbar", name="Schedule generation")
+    expect(bar).to_have_attribute("max", "20000")
+    a.wait_for_function("""() => {
+        const bar = document.querySelector('.schedule-progress progress');
+        return bar && bar.value > 0 && bar.value < bar.max;
+    }""", timeout=5000)
+    expect(a.get_by_text("Finalize schedule")).to_be_disabled()
+    expect(field.locator(".team-board")).to_be_visible()
+    a.screenshot(path="test-results/generation-progress.png")
+    expect(bar).to_have_count(0, timeout=20000)
+    expect(a.get_by_text("Finalize schedule")).to_be_enabled()
     a.get_by_text("Finalize schedule").click()
     expect(field.locator(".split")).to_be_visible()
     assert a.get_by_text("Edit", exact=True).first.evaluate("""button => {

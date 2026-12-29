@@ -97,6 +97,7 @@ export type State = {
   elim?: { label: string; red: number; blue: number; series: number[] | null };
   editing: boolean;
   busy: boolean;
+  generation?: { completed: number; total: number } | null;
   lineup: Record<string, Entry[]>;
   stage: string;
   game: string;

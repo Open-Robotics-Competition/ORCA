@@ -18,7 +18,7 @@ def teams(robots):
     return result
 
 
-def generate(robots, mode, batches, iterations, seed=None):
+def generate(robots, mode, batches, iterations, seed=None, *, progress=None):
     roster = [t for t in teams(robots) if robots[t.eventID-1]["status"] == "Passed"]
     if len(roster) < 4:
         raise ValueError("At least four robots must pass inspection.")
@@ -27,7 +27,10 @@ def generate(robots, mode, batches, iterations, seed=None):
         raise ValueError("Choose a format and positive batch and iteration counts.")
     rng = random.Random(seed)
     best = None
-    for _ in range(iterations):
+    for completed in range(iterations):
+        # Count every attempt, including candidates rejected by the generator.
+        if progress and completed:
+            progress(completed)
         try:
             schedule = generator(roster, batches, rng)
         except ValueError:
@@ -43,6 +46,8 @@ def generate(robots, mode, batches, iterations, seed=None):
             winner = [dict(red=[m.red_team_1, m.red_team_2], blue=[m.blue_team_1, m.blue_team_2],
                            surrogates=m.surrogate_team_ids, batch=m.batch, result=None) for m in schedule]
             stats = metrics
+    if progress:
+        progress(iterations)
     if best is None:
         raise ValueError("Unable to generate this schedule. Check the roster and try again.")
     return winner, stats

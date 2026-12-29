@@ -17,7 +17,7 @@ class Tournament:
         self.match = Practice()
         self.number = None
         self.editing = False
-        self.busy = False
+        self.generation = None
         if self.event and self.event["active"]:
             active = self.event["active"]
             self.number = active["number"]
@@ -31,7 +31,7 @@ class Tournament:
         return self.match.advance(now)
 
     def check(self, cmd):
-        require(not self.busy, "Schedule generation is in progress.")
+        require(self.generation is None, "Schedule generation is in progress.")
         require(cmd.get("run") == self.match.run and cmd.get("stage") == self.match.stage and
                 (cmd.get("action") == "adjust" or cmd.get("revision") == self.match.revision),
                 "The event changed. Check the current display and try again.")
@@ -167,8 +167,9 @@ class Tournament:
 
     def snapshot(self, now, control):
         state = self.match.snapshot(now, control)
-        state.update(number=self.number, editing=self.editing, event=None, busy=self.busy)
+        state.update(number=self.number, editing=self.editing, event=None, busy=self.generation is not None)
         if control:
+            state["generation"] = self.generation
             state["saved"] = self.saved
         e = self.event
         if e:
