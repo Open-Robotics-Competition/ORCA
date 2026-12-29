@@ -356,7 +356,17 @@
   font-size: min(2.9dvh, 1.8vw);
 }
 .standing :is(.board-head, .board-row) {
-  grid-template-columns: 17% 38% 24% 21%;
+  grid-template-columns: 15% 49% 18% 18%;
+}
+.ranking-team {
+  container-type: inline-size;
+  line-height: 1.1;
+}
+.ranking-team small {
+  display: block;
+  font-size: min(0.8em, 6.5cqi);
+  color: #c5cfde;
+  white-space: nowrap;
 }
 .standing :is(.board-head, .board-row) > span:nth-child(3) {
   text-align: center;

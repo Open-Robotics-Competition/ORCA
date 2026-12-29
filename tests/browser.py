@@ -151,6 +151,14 @@ def check(url, browser):
     expect(a.get_by_label("Inspection TEAMA-1")).to_have_value("Failed")
     a.screenshot(path="test-results/roster.png")
     field.screenshot(path="test-results/teams.png")
+    # Nine long names guarantee at least one in the visible eight, regardless of rank.
+    for i in range(9):
+        row = a.locator("tbody tr").nth(i)
+        row.get_by_text("Edit", exact=True).click()
+        a.get_by_label("Team name").fill("W"*30)
+        a.get_by_label("Robot name").fill("W"*15)
+        a.get_by_text("Save robot").click()
+        expect(row).to_contain_text("W"*30)
     a.get_by_text("Collapse sidebar").click()
     a.get_by_text("☰ Menu").click()
     a.get_by_text("Pin sidebar").click()
@@ -191,6 +199,18 @@ def check(url, browser):
     expect(field.locator(".split")).to_be_visible()
     a.screenshot(path="test-results/schedule.png")
     field.screenshot(path="test-results/board.png")
+    team = field.locator(".ranking-team").first
+    for view in ("Schedule & rankings", "Rankings"):
+        field.get_by_label("Display view").select_option(view)
+        expect(field.locator(".standing .board-head span").nth(1)).to_have_text("Team")
+        identity, name, robot = team.inner_text().splitlines()
+        expected = ("W"*30, "W"*15) if identity[4] <= "I" else ("TEAM " + identity[4], "Robot " + identity[4])
+        assert (name, robot) == expected
+        assert field.locator(".ranking-team").evaluate_all("""cells => cells.every(cell =>
+            cell.offsetHeight <= cell.parentElement.clientHeight &&
+            cell.scrollWidth <= cell.clientWidth
+        )""")
+    field.get_by_label("Display view").select_option("Automatic")
     check_scrolling_rows(field.locator(".standing .board-row"))
     with a.expect_download() as desktop:
         a.get_by_text("Desktop ZIP").click()

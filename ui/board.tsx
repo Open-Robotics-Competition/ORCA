@@ -114,10 +114,21 @@ export function Board({ e, view }: { e: Tournament; view: string }) {
             count={played.length}
             render={(i) => {
               const r = played[i];
+              const robot = e.robots[r.number - 1];
               return (
                 <div key={i} className={rowClass(i)}>
                   <span>{r.rank}</span>
-                  <span>{e.robots[r.number - 1].id}</span>
+                  <div className="ranking-team">
+                    {robot.id}
+                    <small
+                      style={{
+                        fontSize: `min(0.86em, ${98 / robot.team.length}cqi)`,
+                      }}
+                    >
+                      {robot.team}
+                    </small>
+                    <small>{robot.name}</small>
+                  </div>
                   <span>
                     {r.wins}-{r.losses}
                   </span>
