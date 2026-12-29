@@ -6,7 +6,7 @@ from copy import deepcopy
 from events import backup, restore
 from qualification import generate
 from tournament import Tournament
-from playoffs import bracket, save
+from playoffs import bracket, save, next_steps
 
 
 class PlayoffTests(unittest.TestCase):
@@ -177,6 +177,28 @@ class PlayoffTests(unittest.TestCase):
                             expected = count-1+int(bronze)+int(extended) if kind=="single" else 2*count-2+int(extended and blue)
                             self.assertEqual(len(p["history"]),expected)
 
+    def test_next_steps(self):
+        p = dict(count=8, kind="double", bronze=False, extended=True, history={}, locked=False)
+        win = dict(red=2, blue=1)
+        loss = dict(red=1, blue=2)
+        self.assertEqual(next_steps(p, "M1", loss, False), dict(red="MATCH 5", blue="MATCH 7"))
+        self.assertEqual(p["history"], {})
+        p["count"] = 7
+        self.assertEqual(next_steps(p, "M2", win, False), dict(red="MATCH 5", blue="MATCH 7"))
+        p.update(count=8, kind="single")
+        self.assertEqual(next_steps(p, "QF1", win, False), dict(red="MATCH SF1", blue="ELIMINATED"))
+        p.update(count=4, bronze=True)
+        self.assertEqual(next_steps(p, "SF1", win, False), dict(red="MATCH F1", blue="MATCH P3"))
+        for key in ("SF1", "SF2"):
+            save(p, key, win, False)
+        self.assertEqual(next_steps(p, "P3", loss, False), dict(red="ELIMINATED", blue="3RD"))
+        save(p, "F1", win, False)
+        self.assertEqual(next_steps(p, "F2", win, False), dict(red="1ST", blue="2ND"))
+        self.assertEqual(next_steps(p, "F2", loss, False), dict(red="MATCH F3", blue="MATCH F3"))
+        p.update(count=2, kind="double", bronze=False, history={"M1": [win]})
+        self.assertEqual(next_steps(p, "F1", win, False), dict(red="1ST", blue="2ND"))
+        self.assertEqual(next_steps(p, "F1", loss, False), dict(red="MATCH F2", blue="MATCH F2"))
+
     def test_replays(self):
         self.start(4)
         original = deepcopy(self.t.event["schedule"])
@@ -188,6 +210,9 @@ class PlayoffTests(unittest.TestCase):
                     self.send("set",side=side,key=key,value=goal if key=="goal" and side=="red" else 0)
             self.send("post")
             self.assertEqual(self.t.snapshot(0,False)["elim"]["label"],label)
+            expected = dict(red="MATCH F1", blue="3RD") if goal else dict.fromkeys(
+                ("red", "blue"), "MATCH SF1-" + str(int(label[-1]) + 1))
+            self.assertEqual(self.t.snapshot(0,False)["elim"]["steps"], expected)
             self.send("save")
         self.assertEqual(len(self.info()["rows"][0]["history"]),3)
         self.send("correct",number="SF1")

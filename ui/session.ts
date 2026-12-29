@@ -97,7 +97,13 @@ export type State = {
   folder?: { path: string; fixed: boolean; default: boolean };
   event: Tournament | null;
   number: number | string | null;
-  elim?: { label: string; red: number; blue: number; series: number[] | null };
+  elim?: {
+    label: string;
+    red: number;
+    blue: number;
+    series: number[] | null;
+    steps: Record<string, string> | null;
+  };
   editing: boolean;
   busy: boolean;
   generation?: { completed: number; total: number } | null;

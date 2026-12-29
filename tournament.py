@@ -203,15 +203,18 @@ class Tournament:
                 row["surrogates"] = []
                 label = node["label"] if self.editing else node["next"]
                 series = node["series"]
+                steps = None
                 if self.match.stage == "results":
                     outcome = result(self.match.game, self.match.scores)
+                    steps = playoffs.next_steps(e["playoff"], self.number, outcome, self.editing)
                     if outcome["red"] == outcome["blue"]:
                         if label == node["base"]:
                             label += "-1"
                     elif series:
                         series = series.copy()
                         series[int(outcome["blue"] > outcome["red"])] += 1
-                state["elim"] = dict(label=label, red=node["red"], blue=node["blue"], series=series)
+                state["elim"] = dict(label=label, red=node["red"], blue=node["blue"], series=series,
+                                     steps=steps)
             elif self.number:
                 row = schedule[self.number-1]
             else:

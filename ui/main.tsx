@@ -502,6 +502,9 @@ function Audience({
                     )}
                   </div>
                 ))}
+                {stage === "results" && s.elim?.steps && (
+                  <span className="alliance-status">{s.elim.steps[side]}</span>
+                )}
               </div>
               {s.elim && stage === "running" && (
                 <div className="elim-live">Alliance {seed(s, side)}</div>

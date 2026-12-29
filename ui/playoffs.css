@@ -214,6 +214,18 @@
 .rank-change.elim-rank {
   grid-template-columns: 66% 34%;
 }
+.alliance-status {
+  position: absolute;
+  top: calc(100% + 1.5dvh);
+  width: 100%;
+  display: grid;
+  place-items: center;
+  height: 5dvh;
+  border-radius: 0.4vw;
+  background: #0008;
+  color: #ffe170;
+  font: min(3.3dvh, 2vw) Field;
+}
 
 .results .winner.replay {
   font-size: min(7.5dvh, 4.8vw);

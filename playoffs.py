@@ -120,6 +120,11 @@ def topology(p):
 
 
 def bracket(p):
+    rows, places = _resolve(p)
+    return rows, places if places[0][0] and all(places[2]) else None
+
+
+def _resolve(p):
     """None is unresolved. Zero is a bye, including a missing lower bracket entrant."""
     rows, resolved, blocked = [], {}, set()
     ancestors = {}
@@ -187,8 +192,30 @@ def bracket(p):
             third = [resolved["WP3"]]
         else:
             third = [v for v in (resolved["LSF1"],resolved["LSF2"]) if v != 0]
-    podium = [[champion],[runner],third] if champion and all(third) else None
-    return rows, podium
+    return rows, [[champion],[runner],third]
+
+
+def next_steps(p, key, outcome, editing):
+    """Project posted scores without committing them to match history."""
+    history = p["history"].copy()
+    history[key] = list(history.get(key, []))
+    projected = dict(p, history=history)
+    save(projected, key, outcome, editing)
+    rows, places = _resolve(projected)
+    index = next(i for i, row in enumerate(rows) if row["key"] == key)
+
+    def status(seed):
+        for label, seeds in zip(("1ST", "2ND", "3RD"), places):
+            if seed in seeds:
+                return label
+        for row in rows[index:]:
+            if row["skipped"] or (row["history"] and not row["replay"]):
+                continue
+            if seed in (row["red"], row["blue"]):
+                return "MATCH " + row["next"].removeprefix("M")
+        return "ELIMINATED"
+
+    return {side: status(rows[index][side]) for side in ("red", "blue")}
 
 
 def view(e):

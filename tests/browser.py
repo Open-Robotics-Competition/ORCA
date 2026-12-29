@@ -159,6 +159,7 @@ def check_playoffs(a, field, double, names):
     field.screenshot(path="test-results/elim-calculating.png")
     click("Post results")
     expect(field.locator(".winner")).to_have_text("REPLAY REQUIRED")
+    expect(field.locator(".alliance-status")).to_have_text(["MATCH " + key.removeprefix("M") + "-2"] * 2)
     expect(field.locator(".match-id")).to_have_text(key+"-1")
     field.screenshot(path="test-results/replay.png")
     click("Save result")
