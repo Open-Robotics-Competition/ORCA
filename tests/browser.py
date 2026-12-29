@@ -1,0 +1,68 @@
+"""End-to-end smoke test. Run after building the web client."""
+import socket
+import subprocess
+import sys
+from pathlib import Path
+
+
+from playwright.sync_api import sync_playwright, expect
+
+
+def check(url, browser):
+    a, b, field = [browser.new_page(viewport={"width": 1280, "height": 800}) for _ in range(3)]
+    errors = []
+    for page in (a, b, field):
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(url + ("/field" if page == field else "/control"))
+    expect(a.get_by_role("status")).to_contain_text("(2)")
+    a.screenshot(path="test-results/lobby.png")
+    a.get_by_text("Open preview").first.click()
+    expect(field.locator(".clock")).to_have_text("PREVIEW")
+    b.get_by_text("Start match").click()
+    expect(a.get_by_text("End match")).to_be_visible()
+    a.get_by_label("Increase red Goals").click()
+    expect(field.locator(".red strong")).to_have_text("3")
+    a.screenshot(path="test-results/control.png")
+    field.screenshot(path="test-results/field.png")
+    b.close()
+    expect(a.get_by_role("status")).to_have_count(0)
+    field.context.set_offline(True)
+    field.context.set_offline(False)
+    field.reload()
+    expect(field.locator(".red strong")).to_have_text("3")
+    a.get_by_text("End match").click()
+    expect(field.locator(".clock")).to_have_text("CALCULATING")
+    a.get_by_text("Post results").click()
+    expect(field.locator(".clock")).to_have_text("RED WINS")
+    field.screenshot(path="test-results/result.png")
+    a.get_by_text("Finish test").click()
+    a.get_by_text("Open preview").last.click()
+    a.get_by_label("Scale 1 blue").click()
+    expect(a.locator(".blue .total")).to_contain_text("15")
+    a.set_viewport_size({"width": 1024, "height": 768})
+    a.screenshot(path="test-results/overload.png")
+    a.on("dialog", lambda dialog: dialog.accept())
+    a.get_by_text("Simulate current match").click()
+    a.get_by_text("Post results").click()
+    expect(field.locator(".breakdown")).to_have_count(2)
+    assert not errors, errors
+
+
+if __name__ == "__main__":
+    root = Path(__file__).resolve().parents[1]
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    server = subprocess.Popen([sys.executable, "run_tournament_manager.py", "--port", str(port)], cwd=root)
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(channel="msedge", headless=True)
+            try:
+                check(f"http://127.0.0.1:{port}", browser)
+                print("Browser checks passed")
+            finally:
+                browser.close()
+    finally:
+        server.terminate()
+        server.wait()
+
