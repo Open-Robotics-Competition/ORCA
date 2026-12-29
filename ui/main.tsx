@@ -5,9 +5,9 @@ import "./style.css";
 
 document.title = "ORCA · " + (field ? "Field display" : "Match control");
 const sides = ["red", "blue"];
-const names: Record<string, string> = {
-  red: "TEAM A  /  TEAM B",
-  blue: "TEAM C  /  TEAM D",
+const teams: Record<string, string[]> = {
+  red: ["Team A", "Team B"],
+  blue: ["Team C", "Team D"],
 };
 const logo = (game: string) => (
   <img
@@ -43,7 +43,7 @@ function Alliance({ s, side, send }: { s: State; side: string; send: Send }) {
     <section className={"alliance " + side}>
       <header>
         <div>
-          <b>{names[side]}</b>
+          <b>{teams[side].join("  /  ").toUpperCase()}</b>
           <Indicators s={s} side={side} />
         </div>
         <div className="total">
@@ -248,6 +248,62 @@ function Control({ s, timer, send }: { s: State; timer: string; send: Send }) {
   );
 }
 
+// In a standalone Q1 each pair has identical records. Initial order breaks ties.
+function practiceRank(s: State, side: string, index: number, posted: boolean) {
+  const before = (side === "red" ? 1 : 3) + index;
+  if (!posted || !s.scores) return "#" + before;
+  const { red, blue } = s.scores;
+  const blueFirst =
+    blue.rp > red.rp ||
+    (blue.rp === red.rp && Math.max(0, blue.total) > Math.max(0, red.total));
+  const change = blueFirst ? (side === "blue" ? 2 : -2) : 0;
+  return (
+    "#" + (before - change) + " (" + (change >= 0 ? "+" : "") + change + ")"
+  );
+}
+
+function ResultPanel({ s, side }: { s: State; side: string }) {
+  return (
+    <div className="breakdown">
+      {s.scores![side].breakdown.map((row) => {
+        const owned = row.length === 4 ? row[1] : null;
+        return (
+          <div
+            key={String(row[0])}
+            className={row.length === 4 ? "scale-line" : "score-line"}
+          >
+            <span>{row[0]}</span>
+            {row.length === 4 && (
+              <span>
+                {typeof owned === "boolean" && (
+                  <i
+                    className={owned ? "owned" : ""}
+                    aria-label={owned ? "Owned" : "Unowned"}
+                  />
+                )}
+              </span>
+            )}
+            <span>{row.at(-2)}</span>
+            <span>{row.at(-1)}</span>
+          </div>
+        );
+      })}
+      <Indicators s={s} side={side} />
+    </div>
+  );
+}
+
+function Winner({ s }: { s: State }) {
+  const { red, blue } = s.scores!;
+  const winner =
+    red.total === blue.total ? "tie" : red.total > blue.total ? "red" : "blue";
+  return (
+    <div className={"winner " + winner}>
+      {winner === "tie" ? "TIE!" : winner.toUpperCase() + " WINS!"}
+    </div>
+  );
+}
+
 function Audience({ s, timer }: { s: State; timer: string }) {
   const [view, setView] = useState("Automatic");
   const stage =
@@ -269,52 +325,50 @@ function Audience({ s, timer }: { s: State; timer: string }) {
           {brand}
           <p>Waiting for a match</p>
         </div>
+      ) : stage === "countdown" ? (
+        <div className="count">{timer}</div>
       ) : (
         <>
+          <div className="match-id">Q1</div>
           {sides.map((side) => (
             <section className={side} key={side}>
               <div className="teams">
-                {names[side].split("  /  ").map((name) => (
-                  <div key={name}>{name}</div>
+                {teams[side].map((name, index) => (
+                  <div key={name}>
+                    {name}
+                    {(stage === "preview" || stage === "results") && (
+                      <small>
+                        {practiceRank(s, side, index, stage === "results")}
+                      </small>
+                    )}
+                  </div>
                 ))}
               </div>
-              {s.scores && ["results", "running"].includes(stage) && (
+              {s.scores && (stage === "results" || stage === "running") && (
                 <>
-                  <strong>{s.scores[side].total}</strong>
-                  <Indicators s={s} side={side} />
-                  {stage === "results" && (
-                    <div className="breakdown">
-                      {s.scores[side].breakdown.map((row) => (
-                        <div key={String(row[0])}>
-                          {row[0]} <b>{row.at(-1)}</b>
-                        </div>
-                      ))}
-                      <div>
-                        Ranking points <b>{s.scores[side].rp}</b>
-                      </div>
-                    </div>
+                  <strong
+                    style={
+                      {
+                        "--digits": String(s.scores[side].total).length,
+                      } as React.CSSProperties
+                    }
+                  >
+                    {s.scores[side].total}
+                  </strong>
+                  {stage === "results" ? (
+                    <ResultPanel s={s} side={side} />
+                  ) : (
+                    <Indicators s={s} side={side} />
                   )}
                 </>
               )}
             </section>
           ))}
-          <aside>
-            <div>TEST MATCH · Q1</div>
-            {stage !== "preview" && (
-              <div className="clock">
-                {stage === "running" || stage === "countdown"
-                  ? timer
-                  : stage === "results"
-                    ? s.scores!.red.total === s.scores!.blue.total
-                      ? "TIE"
-                      : s.scores!.red.total > s.scores!.blue.total
-                        ? "RED WINS"
-                        : "BLUE WINS"
-                    : "CALCULATING"}
-              </div>
-            )}
-            {logo(s.game)}
-          </aside>
+          {stage === "running" && <div className="clock">{timer}</div>}
+          {stage === "calculating" && (
+            <div className="calculating-label">CALCULATING SCORES</div>
+          )}
+          {stage === "results" ? <Winner s={s} /> : logo(s.game)}
         </>
       )}
     </div>

@@ -7,6 +7,13 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
 
+def check_score_positions(field, red_fraction):
+    for side, fraction in (("red", red_fraction), ("blue", 1 - red_fraction)):
+        box = field.locator(f".{side} strong").bounding_box()
+        center = box["x"] + box["width"] / 2
+        assert abs(center - field.viewport_size["width"] * fraction) < 1
+
+
 def check(url, browser):
     a, b, field = [browser.new_page(viewport={"width": 1280, "height": 800}) for _ in range(3)]
     errors = []
@@ -26,8 +33,11 @@ def check(url, browser):
     for width, height in [(1920, 939), (1280, 720), (1280, 800)]:
         field.set_viewport_size({"width": width, "height": height})
         clock = field.locator(".running .clock")
-        size = clock.evaluate("el => parseFloat(getComputedStyle(el).fontSize)")
-        assert abs(size - 1.5 * min(width * 0.13, height * 0.21)) < 0.1
+        check_score_positions(field, 0.2)
+        box = clock.bounding_box()
+        assert abs(box["width"] - width * .5) < 1
+        assert abs(box["height"] - height * .34) < 1
+        assert abs(box["y"] - height * .07) < 1
         logo = field.locator(".running img").bounding_box()
         assert logo["y"] + logo["height"] <= height
     field.screenshot(path="test-results/field.png")
@@ -41,17 +51,17 @@ def check(url, browser):
     field.reload()
     expect(field.locator(".red strong")).to_have_text("3")
     a.get_by_text("End match").click()
-    expect(field.locator(".clock")).to_have_text("CALCULATING")
+    expect(field.locator(".calculating-label")).to_have_text("CALCULATING SCORES")
     a.get_by_text("Post results").click()
-    expect(field.locator(".clock")).to_have_text("RED WINS")
+    expect(field.locator(".winner")).to_have_text("RED WINS!")
     field.screenshot(path="test-results/result.png")
     a.get_by_text("Finish test").click()
     a.get_by_text("Open preview").last.click()
     expect(field.locator(".preview img")).to_have_attribute("alt", "OVERLOAD")
-    for width, height in [(1920, 939), (1280, 720)]:
+    for width, height in [(1920, 939), (1280, 720), (1920, 1080)]:
         field.set_viewport_size({"width": width, "height": height})
         logo = field.locator(".preview img").bounding_box()
-        assert logo["height"] >= 0.75 * height
+        assert abs(logo["height"] - min(width * .31, height * .55)) < 1
         assert logo["y"] + logo["height"] <= height
         red = field.locator(".red .teams").bounding_box()
         blue = field.locator(".blue .teams").bounding_box()
@@ -76,6 +86,29 @@ def check(url, browser):
     a.get_by_text("Simulate current match").click()
     a.get_by_text("Post results").click()
     expect(field.locator(".breakdown")).to_have_count(2)
+    a.get_by_text("Finish test").click()
+    a.get_by_text("Open preview").last.click()
+    expect(field.locator(".preview .teams small")).to_have_count(4)
+    a.get_by_text("Start match").click()
+    expect(field.locator(".count")).to_have_text("1")
+    field.screenshot(path="test-results/countdown.png")
+    expect(field.locator(".running .clock")).to_be_visible()
+    field.screenshot(path="test-results/live.png")
+    a.get_by_label("Scale 1 red").click()
+    expect(a.locator(".red .total")).to_contain_text("15")
+    a.get_by_label("Scale 2 blue").click()
+    expect(a.locator(".blue .total")).to_contain_text("15")
+    a.get_by_label("Increase red Scale 1").click()
+    expect(field.locator(".red strong")).to_have_text("19")
+    a.get_by_text("End match").click()
+    expect(field.locator(".calculating-label")).to_be_visible()
+    field.screenshot(path="test-results/calculating.png")
+    a.get_by_text("Post results").click()
+    expect(field.locator(".winner")).to_have_text("RED WINS!")
+    expect(field.locator(".owned")).to_have_count(2)
+    expect(field.locator(".results .blue strong")).to_have_text("15")
+    check_score_positions(field, 0.36)
+    field.screenshot(path="test-results/posted.png")
     for page in (a, field):
         page.close()
     assert not errors, errors
@@ -98,4 +131,3 @@ if __name__ == "__main__":
     finally:
         server.terminate()
         server.wait()
-

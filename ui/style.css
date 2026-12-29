@@ -360,109 +360,229 @@ footer button:first-child {
   font: 3vmin "Segoe UI";
   margin-top: 2vmin;
 }
+/* Stage coordinates follow the desktop 1920 x 1080 field. Anchor text by its center. */
+.audience {
+  position: relative;
+  background: #121419;
+  color: white;
+  line-height: 1;
+  font-synthesis: none;
+  overflow: hidden;
+}
 .audience section {
-  width: 48%;
   background: var(--field);
-  padding: 12vh 2vw 0;
-  display: flex;
-  align-items: flex-start;
-  flex-direction: column;
+  width: 47.4%;
+}
+.audience .red {
+  --center: 19%;
+  --result-bg: #4a0b0b;
 }
 .audience .blue {
-  align-items: flex-end;
+  --center: 81%;
+  --result-bg: #0b0d4c;
 }
-.teams {
-  font-size: 4.3vw;
-  line-height: 1.25;
-}
-.audience section strong {
-  font-size: 13vw;
-  line-height: 1.2;
-}
-.audience .badges {
-  font-size: 2.2vw;
-}
-.audience aside {
+.audience
+  :where(
+    .teams,
+    .logo,
+    .match-id,
+    .calculating-label,
+    .count,
+    strong,
+    .badges
+  ) {
   position: absolute;
   left: 50%;
-  transform: translateX(-50%);
-  top: 4vh;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+/* Compensate for the bundled font's high cap line in browser line boxes. */
+.audience :is(.teams, .match-id, .calculating-label, strong) {
+  translate: 0 0.09em;
+}
+.audience .match-id {
+  left: 2%;
+  top: 5%;
+  transform: translateY(-50%);
+  font-size: min(6dvh, 8vw);
+}
+.preview .match-id {
+  left: 50%;
+  top: 9%;
+  transform: translate(-50%, -50%);
+  font-size: min(10dvh, 15vw);
+}
+.audience .logo {
+  top: 52%;
+  width: min(31vw, 55dvh);
+  aspect-ratio: 1;
+}
+.audience .teams {
+  left: var(--center);
+  top: 43.5%;
   display: grid;
-  justify-items: center;
-  gap: 3vh;
+  gap: calc(25dvh - 1em);
+  font-size: min(7.34dvh, 8vw);
 }
-.audience aside > div:first-child {
-  background: #101419;
-  padding: 0.5em 1.2em;
-  border-radius: 10px;
+.teams > div {
+  position: relative;
 }
-.clock {
+.teams small {
+  position: absolute;
+  top: calc(50% + 6.5dvh);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: min(5.33dvh, 6vw);
+}
+.audience .calculating-label {
+  top: 90%;
+  font-size: min(8.67dvh, 6.8vw);
+}
+.countdown .count {
+  top: 57.5%;
+  font-size: min(86.67dvh, 145vw);
+}
+.running {
   background: black;
-  color: white;
-  border: 0.9vmin solid var(--gold);
-  border-radius: 2vmin;
-  padding: 0.3em 0.55em;
-  font-size: 4vw;
 }
-.running .clock,
-.countdown .clock {
-  padding: 0.08em 0.28em;
+.running .match-id {
+  top: 8%;
+  font-size: min(8.33dvh, 9vw);
+}
+.running .red {
+  --center: 20%;
+  --roster: 12.5%;
+}
+.running .blue {
+  --center: 80%;
+  --roster: 87.5%;
+}
+.running .teams {
+  left: var(--roster);
+  top: 22%;
+  gap: calc(5.55dvh - 1em);
+  font-size: min(4.16dvh, 5vw);
 }
 .running .clock {
-  padding-inline: 0.16em;
-  font-size: min(19.5vw, 31.5vh);
-  line-height: 1.1;
-}
-.countdown .clock {
-  font-size: min(13vw, 21vh);
-}
-.running .teams,
-.countdown .teams {
-  font-size: 3vw;
-}
-.audience img {
-  width: min(31vw, 45vh);
-  height: 38vh;
-  object-fit: contain;
-}
-.preview aside {
-  font-size: 6vmin;
-  width: 100%;
-  grid-template-columns: 100%;
-}
-.preview .logo {
-  width: min(40vw, 90vh);
-  height: 76vh;
-}
-.preview section {
-  padding-top: 20vh;
-  justify-content: center;
-}
-.preview .teams {
+  position: absolute;
+  inset: 7% 25% auto;
+  height: 34%;
   display: grid;
-  gap: 15vh;
-  font-size: min(6.5vw, 16vh);
-  line-height: 1;
+  place-content: center;
+  background: black;
+  border: min(1.39dvh, 0.78125vw) solid var(--gold);
+  border-radius: min(2.78dvh, 1.5625vw);
+  font-size: min(33.33dvh, 22vw);
+  padding-top: 0.095em;
 }
-.results section {
-  padding-top: 8vh;
+.running .logo {
+  top: 70%;
+  width: min(55.56dvh, 33vw);
+}
+.running strong {
+  left: var(--center);
+  top: 60%;
+  font-size: min(25dvh, calc(58vw / var(--digits)));
+}
+.audience .badges {
+  left: var(--center);
+  top: 79.5%;
+  gap: 1.04vw;
+}
+.audience .badges small {
+  width: 11.46vw;
+  height: 7dvh;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: #5a5d62;
+  font: min(2.84dvh, 1.6vw) Field;
+  padding-top: 0.16em;
+}
+.results .red {
+  --roster: 14%;
+  --center: 36%;
+  --panel-left: 2%;
+}
+.results .blue {
+  --roster: 86%;
+  --center: 64%;
+  --panel-left: 54.5%;
+}
+.winner {
+  position: absolute;
+  inset: 0.5% 22.7% auto;
+  height: 13.65%;
+  border-radius: 2dvh;
+  display: grid;
+  place-items: center;
+  font-size: min(11.1dvh, 8.5vw);
+  padding-top: 0.18em;
+  background: var(--result-bg, #373a41);
 }
 .results .teams {
-  font-size: 5vh;
+  top: 29.075%;
+  left: var(--roster);
+  gap: calc(9dvh - 1em);
+  font-size: min(5.07dvh, 6vw);
 }
-.results section strong {
-  font-size: 16vh;
+.results .teams small {
+  top: calc(50% + 4dvh);
+  font-size: min(3.33dvh, 4vw);
+}
+.results strong {
+  top: 31.075%;
+  left: var(--center);
+  font-size: min(21.33dvh, calc(33vw / var(--digits)));
 }
 .breakdown {
-  margin-top: 2vh;
-  width: 65%;
-  font-size: min(2vw, 3.7vh);
+  position: absolute;
+  top: 48%;
+  left: var(--panel-left);
+  width: 43.5%;
+  height: 42%;
+  background: var(--result-bg);
+  border-radius: 2.8dvh;
+  padding: 3.1dvh 1.5vw 0;
+  text-align: left;
+  font-size: min(4dvh, 2.18vw);
 }
-.breakdown div {
-  display: flex;
-  justify-content: space-between;
-  padding: 0.3em 0;
-  border-bottom: 1px solid #ffffff44;
+.scale-line,
+.score-line {
+  display: grid;
+  align-items: center;
+  height: 4.6dvh;
+  grid-template-columns: 13.625vw 10.375vw 8vw auto;
+}
+.score-line {
+  height: 5.2dvh;
+  grid-template-columns: 16vw 14vw auto;
+}
+.scale-line i {
+  display: block;
+  width: 5.25vw;
+  height: 3.6dvh;
+  background: #464a50;
+}
+.scale-line i.owned {
+  background: var(--gold);
+}
+.breakdown .badges {
+  left: 50%;
+  top: 88.095%;
+  gap: 1.5vw;
+}
+.breakdown .badges small {
+  width: 15.5vw;
+  font-size: min(3.6dvh, 2.05vw);
+  background: #464a50;
+}
+.audience .badges .met {
+  background: var(--gold);
+  color: #141414;
 }
 @media (max-width: 950px) {
   nav span,
