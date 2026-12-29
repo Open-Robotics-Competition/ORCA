@@ -905,14 +905,7 @@ export function Workspace({
           </button>
         ))}
         <button onClick={() => send("export")}>Export event</button>
-        <button
-          onClick={() => {
-            if (confirm("Close this event on all displays? Progress is saved."))
-              send("close");
-          }}
-        >
-          Close event
-        </button>
+        <button onClick={() => send("close")}>Close event</button>
       </aside>
       <main>
         <div className="strip">

@@ -469,7 +469,7 @@ def check(url, browser):
     with a.expect_download() as download:
         a.get_by_text("Export event").click()
     check_playoffs(a,field,False,names)
-    a.get_by_text("Close event",exact=True).click()
+    click_without_dialog(a, "Close event")
     a.get_by_text("Import event",exact=True).click()
     expect(a.get_by_role("combobox", name="Game", exact=True)).to_have_value("OVERLOAD")
     a.locator("input[accept='.json']").set_input_files(download.value.path())
@@ -490,6 +490,7 @@ def check(url, browser):
     a.set_viewport_size(original)
     a.get_by_text("Archive",exact=True).first.click()
     a.get_by_text("Restore",exact=True).click()
+    expect(a.get_by_text("Restore", exact=True)).to_have_count(0)
     rows = a.locator(".saved")
     before = rows.count()
     a.remove_listener("dialog", accept_dialog)
