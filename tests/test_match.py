@@ -25,6 +25,19 @@ class MatchTests(unittest.TestCase):
         red = self.match.snapshot(124, False)["scores"]["red"]
         self.assertEqual((red["total"], red["rp"]), (90, 4))
 
+    def test_simulate_after_timeout(self):
+        self.send("create", game="OVERLOAD")
+        self.send("start")
+        self.match.advance(121.5)
+        original = self.match.scores
+        self.send("simulate", 122)
+        self.assertIsNot(self.match.scores, original)
+        self.assertEqual(self.match.stage, "calculating")
+        self.assertIsNone(self.match.snapshot(122, False)["scores"])
+        self.send("post", 123)
+        with self.assertRaises(ValueError):
+            self.send("simulate", 124)
+
     def test_no_clients(self):
         self.send("create", game="OVERLOAD")
         self.send("start")

@@ -85,7 +85,7 @@ class Practice:
             self.stage = "calculating"
         elif action in ("adjust", "set") and self.stage in ("preview", "running", "calculating"):
             self.edit(cmd)
-        elif action == "simulate" and self.stage in ("preview", "running"):
+        elif action == "simulate" and self.stage in ("preview", "running", "calculating"):
             self.scores = simulate(self.game, random)
             self.stage = "calculating"
         else:

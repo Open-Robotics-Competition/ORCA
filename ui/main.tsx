@@ -260,7 +260,7 @@ function Control({ s, timer, send }: { s: State; timer: string; send: Send }) {
           </button>
         )}
         {(!s.number || s.event?.test) &&
-          ["preview", "running"].includes(stage) && (
+          ["preview", "running", "calculating"].includes(stage) && (
             <button
               onClick={() => {
                 if (confirm("Replace both scores with simulated values?"))
