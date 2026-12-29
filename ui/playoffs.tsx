@@ -28,7 +28,7 @@ function seeds(p: Playoff) {
     (_, i) => p.pairs[i] || [i === p.pairs.length ? p.captain : null, null],
   );
 }
-function pool(e: Tournament) {
+export function pool(e: Tournament) {
   return e.rankings.filter(
     (r) => r.matches_played && robot(e, r.number).status === "Passed",
   );
@@ -47,45 +47,8 @@ function status(p: Playoff, n: number) {
 }
 
 export function Selection({ e, send }: Props) {
-  const p = e.playoff,
-    ranked = pool(e),
-    limit = Math.min(8, Math.floor(ranked.length / 2));
-  if (!p)
-    return (
-      <div className="sheet">
-        <h2>{ranked.length} eligible robots</h2>
-        <p>
-          Only qualification participants who passed inspection can join an
-          alliance. The highest ranked available robot captains each pair.
-          Declining an invitation preserves captain eligibility.
-        </p>
-        {limit < 2 ? (
-          <p>
-            Four eligible robots are required. Check inspection on the roster.
-          </p>
-        ) : (
-          <form
-            className="robot-form"
-            onSubmit={(ev) => {
-              ev.preventDefault();
-              send("select_alliances", {
-                count: Number(new FormData(ev.currentTarget).get("count")),
-              });
-            }}
-          >
-            <label>
-              Alliances
-              <select defaultValue={limit} name="count">
-                {Array.from({ length: limit - 1 }, (_, i) => (
-                  <option key={i}>{i + 2}</option>
-                ))}
-              </select>
-            </label>
-            <button className="go">Begin selection</button>
-          </form>
-        )}
-      </div>
-    );
+  const p = e.playoff!;
+  const ranked = pool(e);
   return (
     <>
       <div className="strip">
@@ -131,7 +94,7 @@ export function Selection({ e, send }: Props) {
       {!p.full && !p.available.length && (
         <p>
           No eligible partner remains. Undo a decision or cancel selection to
-          choose fewer alliances.
+          return to qualifications.
         </p>
       )}
       <div className="draft-grid">

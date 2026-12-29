@@ -25,15 +25,32 @@ class PlayoffTests(unittest.TestCase):
         return self.t.snapshot(0,False)["event"]["playoff"]
 
     def start(self, count, double=False):
-        self.send("select_alliances",count=count)
+        for robot in self.t.event["robots"][2*count:]:
+            self.send("inspect", id=robot["id"], status="Reinspection")
+        self.send("select_alliances")
+        self.assertEqual(self.info()["count"], count)
         for _ in range(count):
             self.send("accept",robot=self.info()["available"][0])
         self.send("finalize_alliances")
         self.send("configure",kind="double" if double else "single",extended=True,bronze=False)
         self.send("start_bracket")
 
+    def test_automatic_alliance_count(self):
+        self.send("close")
+        self.send("new", name="Large", date="2026-12-01", game="OVERLOAD", test=True, count=18)
+        self.send("generate", generate(self.t.event["robots"], "Standard", 2, 1, 42))
+        self.send("finalize")
+        self.send("remaining")
+        self.send("select_alliances")
+        self.assertEqual(self.info()["count"], 8)
+        self.send("cancel_selection")
+        for robot in self.t.event["robots"][14:]:
+            self.send("inspect", id=robot["id"], status="Failed")
+        self.send("select_alliances")
+        self.assertEqual(self.info()["count"], 7)
+
     def test_selection(self):
-        self.send("select_alliances",count=8)
+        self.send("select_alliances")
         a,b = self.info()["available"][:2]
         self.send("decline",robot=a)
         with self.assertRaises(ValueError):
@@ -41,8 +58,11 @@ class PlayoffTests(unittest.TestCase):
         self.send("accept",robot=b)
         self.assertEqual(self.info()["captain"],a)
         self.send("drop",robot=a)
+        self.assertEqual(self.info()["count"], 7)
+        self.assertEqual(restore(backup(self.t.event))["playoff"], self.t.event["playoff"])
         self.assertNotEqual(self.info()["captain"],a)
         self.send("undo")
+        self.assertEqual(self.info()["count"], 8)
         self.assertEqual(self.info()["captain"],a)
         self.assertEqual(restore(backup(self.t.event))["playoff"],self.t.event["playoff"])
 
@@ -135,12 +155,12 @@ class PlayoffTests(unittest.TestCase):
 
     def test_inspection_and_lock(self):
         self.send("inspect",id="TEAMA-1",status="Reinspection")
-        with self.assertRaises(ValueError):
-            self.send("select_alliances",count=8)
-        self.send("select_alliances",count=7)
+        self.send("select_alliances")
+        self.assertEqual(self.info()["count"], 7)
         self.assertNotIn(1,self.info()["available"])
         self.assertNotEqual(1,self.info()["captain"])
         self.send("cancel_selection")
+        self.send("inspect",id="TEAMA-1",status="Passed")
         self.start(3)
         self.send("simulate_bracket")
         self.send("lock")

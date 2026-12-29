@@ -42,7 +42,7 @@ Use the network URL printed by the launcher with /field or /control. Remote cont
 
 ## Alliance selection and playoffs
 
-1. Complete all qualifications, then open **Alliance selection**. Pick 2–8 alliances, with two eligible robots each. Robots need a counted qualification and a current pass. Robots from one team compete independently and may partner.
+1. Complete all qualifications, then click **Begin Alliance Selection** on **Match schedule**. The event uses as many two-robot alliances as possible, from two to eight. Robots need a counted qualification and a current inspection pass. Robots from one team compete independently and may partner.
 2. The top unassigned robot captains the next alliance. **Accept** pairs the selected robot with that captain. **Decline** prevents further invitations but preserves captain eligibility. **Drop** removes a robot from consideration. Undo decisions in reverse order, or cancel selection to return to qualifications. Finalizing alliances makes the selections permanent.
 3. Compare single and double elimination in the live bracket preview. Choose a one-match final or the extended format. Single elimination offers best of three and, with at least four alliances, an optional third-place match. Otherwise semifinal losers share third place. In double elimination, a reset gives the upper bracket winner a second chance if the lower bracket winner takes F1. Byes advance automatically.
 4. **Start bracket** locks the format. Run any ready match. A tie creates a replay of that match alone. For example, SF1 becomes SF1-1 and the replay is SF1-2. Expand History to review previous scores. Edit the latest score until a dependent match has been played. Test events can simulate the remaining bracket.

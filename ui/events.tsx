@@ -1,5 +1,6 @@
 import {
   Selection,
+  pool,
   BracketControl,
   Results,
   phase,
@@ -657,7 +658,17 @@ function Schedule({ e, send }: EventProps) {
       <div className="strip">
         <b>{left ? left + " remaining" : "Qualifications complete"}</b>
         <span>* Surrogate</span>
-        {!left && !e.playoff && <span>Continue to Alliance selection</span>}
+        {!left &&
+          !e.playoff &&
+          (pool(e).length >= 4 ? (
+            <button className="go" onClick={() => send("select_alliances")}>
+              Begin Alliance Selection
+            </button>
+          ) : (
+            <span>
+              Four eligible robots are required. Check inspection on the roster.
+            </span>
+          ))}
         <button onClick={() => downloadSchedule(e)}>Export CSV</button>
         <button onClick={() => send("desktop")}>Desktop ZIP</button>
         {e.test && left > 0 && (
@@ -817,9 +828,7 @@ export function Workspace({
     ...(e.schedule.length
       ? ["Match schedule", "Rankings"]
       : ["Generate schedule"]),
-    ...(e.schedule.length && e.schedule.every((m) => m.result)
-      ? [selectionPage]
-      : []),
+    ...(e.playoff ? [selectionPage] : []),
     ...(e.playoff?.finalized ? [bracketPage] : []),
     ...(e.playoff?.podium ? [resultsPage] : []),
     "Event details",

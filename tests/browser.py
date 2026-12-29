@@ -31,8 +31,9 @@ def check_playoffs(a, field, double):
         a.get_by_role("button",name=name,exact=True).first.click()
 
     field.set_viewport_size({"width": 960, "height": 540})
-    click("Alliance selection")
-    click("Begin selection")
+    click("Match schedule")
+    expect(a.get_by_role("button", name="Alliance selection", exact=True)).to_have_count(0)
+    click("Begin Alliance Selection")
     expect(field.locator(".draft-board")).to_be_visible()
     members = field.locator(".draft-board .bracket-robot")
     expect(members).to_have_count(1)

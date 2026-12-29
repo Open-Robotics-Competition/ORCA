@@ -13,9 +13,12 @@ def eligible(e):
             if r["matches_played"] and e["robots"][r["number"]-1]["status"] == "Passed"]
 
 
-def begin(e, count):
+def begin(e, count=None):
     require(e["schedule"] and all(m["result"] for m in e["schedule"]), "Complete qualifications first.")
-    require(type(count) is int and 2 <= count <= min(MAX_ALLIANCES, len(eligible(e)) // 2),
+    limit = min(MAX_ALLIANCES, len(eligible(e)) // 2)
+    if count is None:
+        count = limit
+    require(type(count) is int and 2 <= count <= limit,
             "Each alliance needs two qualified robots that passed inspection.")
     return dict(count=count, actions=[], finalized=False, kind="single", extended=True,
                 bronze=False, started=False, history={}, locked=False)
@@ -168,7 +171,7 @@ def change(e, cmd):
     p = deepcopy(e.get("playoff"))
     if not p:
         require(action == "select_alliances")
-        return begin(e, cmd["count"])
+        return begin(e)
     if p["locked"]:
         require(action == "reopen")
         p["locked"] = False
@@ -185,6 +188,14 @@ def change(e, cmd):
             require(action in ("accept","decline","drop") and type(cmd["robot"]) is int)
             p["actions"].append([action,cmd["robot"]])
             selection(e,p)
+        # A withdrawal can leave too few partners for the original bracket.
+        if action == "drop" or (action == "undo" and "initial_count" in p):
+            limit = p.setdefault("initial_count", p["count"])
+            dropped = sum(a == "drop" for a, _ in p["actions"])
+            p["count"] = min(limit, (len(eligible(e)) - dropped) // 2)
+            require(p["count"] >= 2, "At least four eligible robots must remain.")
+            if not dropped:
+                del p["initial_count"]
     elif not p["started"]:
         if action == "configure":
             require(cmd["kind"] in TIE_RULE and type(cmd["extended"]) is bool and type(cmd["bronze"]) is bool)
@@ -209,7 +220,7 @@ def save(p, key, outcome, editing):
 
 def restore_playoff(e, raw):
     """Rebuild through the same validated transitions as live control."""
-    p = e["playoff"] = begin(e,raw["count"])
+    p = e["playoff"] = begin(e, raw.get("initial_count", raw["count"]))
     for action,n in raw["actions"]:
         require(action in ("accept","decline","drop"))
         p = e["playoff"] = change(e,dict(action=action,robot=n))
