@@ -265,11 +265,10 @@ export function BracketControl({ e, send }: Props) {
           </div>
           <p className="bracket-notes">
             <span>
-              Live preview · {p.count} alliances.{" "}
-              {p.extended && p.kind === "double"
-                ? "The lower bracket winner must win twice in the final. "
-                : ""}
-              Tied matches are replayed.
+              Live preview · {p.count} alliances.
+              {p.extended &&
+                p.kind === "double" &&
+                " The lower bracket winner must win twice in the final."}
             </span>
             <span>
               Starting the bracket locks qualifications, alliances and bracket
