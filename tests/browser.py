@@ -192,7 +192,10 @@ def check(url, browser):
     a.get_by_label("Event name").fill("Winter Invitational")
     a.get_by_role("button",name="Create event").click()
     for i in range(4):
-        a.get_by_label("5-1 ID").fill("SPACE-"+str(i))
+        a.get_by_label("Team ID").fill(("a-" if i < 2 else "SPACE-")+str(i))
+        if i == 1:
+            expect(a.get_by_label("Team ID")).to_have_value("A-1")
+            expect(a.get_by_label("Team name")).to_have_value("W"*30)
         a.get_by_label("Team name").fill("W"*30)
         a.get_by_label("Robot name").fill("W"*14+str(i))
         a.get_by_text("Add robot",exact=True).click()

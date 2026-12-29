@@ -313,8 +313,8 @@ function Roster({ e, send, next }: EventProps & { next: () => void }) {
               }}
             >
               <label>
-                One robot per line · Separate the ID, team and robot name with
-                tabs or commas
+                One robot per line · Separate the Team ID, team name and robot
+                name with tabs or commas
                 <textarea
                   name="rows"
                   required
@@ -339,7 +339,7 @@ function Roster({ e, send, next }: EventProps & { next: () => void }) {
                 if (
                   robots.some((other, i) => i !== edit && other.id === r.id)
                 ) {
-                  alert("Robot ID already registered.");
+                  alert("Team ID already registered.");
                   return;
                 }
                 const rows = selected
@@ -348,18 +348,18 @@ function Roster({ e, send, next }: EventProps & { next: () => void }) {
                 if (
                   rows.some(
                     (other) =>
-                      other.id.slice(0, 5) === r.id.slice(0, 5) &&
+                      other.id.split("-")[0] === r.id.split("-")[0] &&
                       other.team !== r.team,
                   )
                 ) {
                   if (
                     !confirm(
-                      "Update the team name for all robots with this team ID?",
+                      "Update the team name for all robots with this Team ID prefix?",
                     )
                   )
                     return;
                   for (let i = 0; i < rows.length; i++)
-                    if (rows[i].id.slice(0, 5) === r.id.slice(0, 5))
+                    if (rows[i].id.split("-")[0] === r.id.split("-")[0])
                       rows[i] = { ...rows[i], team: r.team };
                 }
                 update(rows);
@@ -367,20 +367,22 @@ function Roster({ e, send, next }: EventProps & { next: () => void }) {
               }}
             >
               <label>
-                5-1 ID
+                Team ID
                 <input
                   name="id"
                   required
-                  pattern="[A-Za-z0-9]{5}-[0-9]"
-                  title="SPACE-1"
+                  pattern="[A-Za-z0-9]{1,5}-[0-9]"
+                  title="Team ID must contain 1 to 5 letters or digits, a hyphen and one digit, e.g. A-0 or SPACE-1."
                   maxLength={7}
                   placeholder="SPACE-1"
                   defaultValue={selected?.id}
                   onChange={(ev) => {
                     const input = ev.currentTarget;
                     input.value = input.value.toUpperCase();
+                    if (!input.value.includes("-") && input.value.length < 5)
+                      return;
                     const team = robots.find(
-                      (r) => r.id.slice(0, 5) === input.value.slice(0, 5),
+                      (r) => r.id.split("-")[0] === input.value.split("-")[0],
                     );
                     if (team)
                       (
@@ -433,7 +435,7 @@ function Roster({ e, send, next }: EventProps & { next: () => void }) {
           <thead>
             <tr>
               <th>#</th>
-              <th>5-1 ID</th>
+              <th>Team ID</th>
               <th>Team</th>
               <th>Robot</th>
               <th>Inspection</th>

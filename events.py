@@ -29,7 +29,7 @@ def text(value, length, optional=False):
 
 def robot(data):
     identity = text(data["id"], 7)
-    require(re.fullmatch("[A-Za-z0-9]{5}-[0-9]", identity), "Use five letters or digits and one digit, e.g. SPACE-1.")
+    require(re.fullmatch("[A-Za-z0-9]{1,5}-[0-9]", identity), "Team ID must contain 1 to 5 letters or digits, a hyphen and one digit, e.g. A-0 or SPACE-1.")
     status = data.get("status", "Pending")
     require(status in STATUSES, "Unknown inspection status.")
     return dict(id=identity.upper(), team=text(data["team"], 30), name=text(data["name"], 15),
@@ -38,11 +38,11 @@ def robot(data):
 
 def roster(rows):
     robots = [robot(row) for row in rows]
-    require(len({r["id"] for r in robots}) == len(robots), "Duplicate robot ID in this event.")
+    require(len({r["id"] for r in robots}) == len(robots), "Duplicate Team ID in this event.")
     names = {}
     for r in robots:
-        require(names.setdefault(r["id"][:5], r["team"]) == r["team"],
-                "Robots with the same team ID must share a team name.")
+        require(names.setdefault(r["id"].split("-")[0], r["team"]) == r["team"],
+                "Robots with the same Team ID prefix must share a team name.")
     return robots
 
 

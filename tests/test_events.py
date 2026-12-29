@@ -41,7 +41,13 @@ class EventTests(unittest.TestCase):
     def test_identifiers(self):
         r = dict(id="space-0", name="A"*15, team="B"*30)
         self.assertEqual(roster([r, dict(r,id="SPACE-9")])[0]["id"], "SPACE-0")
-        for bad in [dict(r,id="SPACE-0"),dict(r,id="ABC-1"),dict(r,id="SPACE-11"),
+        for prefix in ("a", "12", "ABC", "Z123", "SPACE"):
+            first = dict(r, id=prefix+"-0")
+            second = dict(r, id=prefix.upper()+"-9")
+            self.assertEqual(roster([first, second])[0]["id"], prefix.upper()+"-0")
+            with self.assertRaises(ValueError):
+                roster([first, dict(second, team="Other")])
+        for bad in [dict(r,id="SPACE-0"),dict(r,id="-1"),dict(r,id="ABCDEF-1"),dict(r,id="A!-1"),dict(r,id="SPACE-11"),
                     dict(r,id="SPACE-2",name="b"*16),dict(r,id="ABCDE-0",team="b"*31)]:
             with self.assertRaises(ValueError):
                 roster([r,bad])
