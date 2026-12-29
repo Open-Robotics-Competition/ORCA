@@ -38,7 +38,7 @@ def click_without_dialog(page, name):
     assert not dialogs, dialogs
 
 
-def check_playoffs(a, field, double):
+def check_playoffs(a, field, double, names):
     def click(name):
         a.get_by_role("button",name=name,exact=True).first.click()
 
@@ -91,8 +91,7 @@ def check_playoffs(a, field, double):
     expect(members).to_have_count(robots)
     for member in members.all():
         team_id, robot, team = member.locator("text").all_text_contents()
-        letter = team_id[4]
-        assert (team, robot) == (("W"*30, "W"*15) if letter <= "I" else ("TEAM "+letter, "Robot "+letter))
+        assert (team, robot) == names[team_id]
         assert member.evaluate("g => g.getBBox().width <= 478 && g.getBBox().height < 59")
     field.screenshot(path="test-results/alliances-full.png")
     click_without_dialog(a, "Finalize alliances")
@@ -137,8 +136,7 @@ def check_playoffs(a, field, double):
     field.screenshot(path="test-results/bracket-names.png")
     for entry in entries.all():
         team_id, robot, team = entry.locator("text").all_text_contents()
-        letter = team_id[4]
-        assert (team, robot) == (("W"*30, "W"*15) if letter <= "I" else ("TEAM "+letter, "Robot "+letter))
+        assert (team, robot) == names[team_id]
         assert entry.evaluate("""g => {
             const [id, name, team] = [...g.querySelectorAll('text')].map(t => t.getBBox());
             return id.x + id.width < name.x && g.getBBox().width <= 384 &&
@@ -314,7 +312,9 @@ def check(url, browser):
     expect(cards).to_have_count(4)
     expect(field.locator(".alliance-heading")).to_have_count(0)
     expect(cards.locator(".record, small")).to_have_count(0)
-    expect(cards.first).to_have_text("TEAMA-1TEAM ARobot A")
+    for card in cards.all():
+        prefix, digit = card.locator("div").first.inner_text().split("-")
+        expect(card.locator("span")).to_have_text([prefix, f"{prefix} Robot {digit}"])
     assert cards.last.bounding_box()["y"] + cards.last.bounding_box()["height"] < field.locator(".calculating-label").bounding_box()["y"]
     field.screenshot(path="test-results/calculating.png")
     a.get_by_text("Post results").click()
@@ -336,10 +336,12 @@ def check(url, browser):
     expect(field.locator(".roster-board b").first).to_have_css("color", "rgb(255, 255, 255)")
     statuses = field.locator(".roster-board .inspection div")
     expect(statuses.first).to_have_text("Passed")
+    ids = a.locator("tbody tr td b").all_text_contents()
+    assert len(set(ids)) == 16
     for index, status in enumerate(["Failed", "Pending", "Reinspection"]):
-        a.get_by_label(f"Inspection TEAM{'ABC'[index]}-1").select_option(status)
+        a.get_by_label(f"Inspection {ids[index]}", exact=True).select_option(status)
         expect(statuses.nth(index)).to_have_text(status)
-    expect(a.get_by_label("Inspection TEAMA-1")).to_have_value("Failed")
+    expect(a.get_by_label(f"Inspection {ids[0]}", exact=True)).to_have_value("Failed")
     a.screenshot(path="test-results/roster.png")
     field.screenshot(path="test-results/teams.png")
     # Nine long names guarantee at least one in the visible eight, regardless of rank.
@@ -349,10 +351,15 @@ def check(url, browser):
         a.get_by_label("Team name").fill("W"*30)
         a.get_by_label("Robot name").fill("W"*15)
         a.get_by_text("Save robot").click()
-        expect(row).to_contain_text("W"*30)
-    for letter in "ABC":
-        a.get_by_label(f"Inspection TEAM{letter}-1").select_option("Passed")
-        expect(a.get_by_label(f"Inspection TEAM{letter}-1")).to_have_value("Passed")
+        expect(row.locator("td").nth(3)).to_have_text("W"*15)
+    names = {}
+    for row in a.locator("tbody tr").all():
+        _, identity, team_name, robot_name = row.locator("td").all_text_contents()[:4]
+        names[identity] = (team_name, robot_name)
+    for identity in ids[:3]:
+        inspection = a.get_by_label(f"Inspection {identity}", exact=True)
+        inspection.select_option("Passed")
+        expect(inspection).to_have_value("Passed")
     a.get_by_text("Collapse sidebar").click()
     a.get_by_text("☰ Menu").click()
     a.get_by_text("Pin sidebar").click()
@@ -441,8 +448,7 @@ def check(url, browser):
         field.get_by_label("Display view").select_option(view)
         expect(field.locator(".standing .board-head span").nth(1)).to_have_text("Team")
         identity, name, robot = team.inner_text().splitlines()
-        expected = ("W"*30, "W"*15) if identity[4] <= "I" else ("TEAM " + identity[4], "Robot " + identity[4])
-        assert (name, robot) == expected
+        assert (name, robot) == names[identity]
         assert field.locator(".ranking-team").evaluate_all("""cells => cells.every(cell =>
             cell.offsetHeight <= cell.parentElement.clientHeight &&
             cell.scrollWidth <= cell.clientWidth
@@ -457,13 +463,13 @@ def check(url, browser):
     expect(a.locator("tbody tr")).to_have_count(16)
     with a.expect_download() as download:
         a.get_by_text("Export event").click()
-    check_playoffs(a,field,False)
+    check_playoffs(a,field,False,names)
     a.get_by_text("Close event",exact=True).click()
     a.get_by_text("Import event",exact=True).click()
     expect(a.get_by_role("combobox", name="Game", exact=True)).to_have_value("OVERLOAD")
     a.locator("input[accept='.json']").set_input_files(download.value.path())
     expect(a.get_by_text("Qualifications complete")).to_be_visible()
-    check_playoffs(a,field,True)
+    check_playoffs(a,field,True,names)
     a.get_by_text("Close event",exact=True).click()
     a.get_by_text("Manage saved events",exact=True).click()
     a.get_by_text("Archive",exact=True).first.click()

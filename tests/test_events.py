@@ -1,11 +1,13 @@
 import json
+import random
+from collections import Counter
 import io
 import zipfile
 import tempfile
 import unittest
 from pathlib import Path
 
-from events import backup, desktop_zip, legacy, restore, roster, samples
+from events import TEST_WORDS, backup, desktop_zip, legacy, restore, roster, samples
 from qualification import generate
 from tournament import Tournament
 
@@ -25,6 +27,38 @@ class EventTests(unittest.TestCase):
         state = self.t.match.snapshot(0, True)
         self.t.apply(dict(state, action=action, **kwargs), 0, generated)
 
+    def test_generated_rosters(self):
+        rng = random.Random(84)
+        words = set(TEST_WORDS)
+        self.assertEqual(len(words), len(TEST_WORDS))
+        for word in words:
+            self.assertRegex(word, r"^[A-Z]{3,5}$")
+        totals = Counter()
+        for count in range(4, 204):
+            robots = samples(count, rng)
+            self.assertEqual(len({r["id"] for r in robots}), count)
+            sizes = Counter()
+            for robot in robots:
+                prefix, digit = robot["id"].split("-")
+                self.assertEqual(robot["team"], prefix)
+                self.assertEqual(robot["name"], f"{prefix} Robot {digit}")
+                self.assertEqual(robot["status"], "Passed")
+                sizes[prefix] += 1
+            for prefix, size in sizes.items():
+                self.assertIn(size, (1, 2, 3))
+                totals["teams"] += 1
+                totals["multiple"] += size > 1
+                if prefix in words:
+                    totals["word"] += 1
+                elif prefix.isdigit():
+                    self.assertIn(len(prefix), range(2, 6))
+                    totals["number"] += 1
+                else:
+                    self.assertRegex(prefix, r"^[A-Z0-9]{5}$")
+                    totals["random"] += 1
+        for key, rate in dict(word=.50, number=.35, random=.15, multiple=.30).items():
+            self.assertAlmostEqual(totals[key] / totals["teams"], rate, delta=.02)
+
     def test_generation_progress(self):
         for mode in ("Standard", "Round-robin"):
             completed = []
@@ -36,7 +70,7 @@ class EventTests(unittest.TestCase):
         self.send("new", name="Local", date="2026-01-01", game="LIFTOFF", test=test, count=7)
         if not test:
             self.send("roster", robots=samples(7))
-        self.send("generate", generate(samples(7), "Standard", 3, 5, 42))
+        self.send("generate", generate(self.t.event["robots"], "Standard", 3, 5, 42))
         for control in (False, True):
             event = self.t.snapshot(0, control)["event"]
             self.assertNotIn("draft", event)
@@ -72,7 +106,7 @@ class EventTests(unittest.TestCase):
 
     def test_event(self):
         self.setup_schedule()
-        self.send("inspect", id="TEAMA-1", status="Failed")
+        self.send("inspect", id=self.t.event["robots"][0]["id"], status="Failed")
         robot = self.t.snapshot(0,False)["event"]["robots"][0]
         self.assertEqual(robot["status"], "Failed")
         self.assertEqual(set(robot), {"id", "team", "name", "status"})

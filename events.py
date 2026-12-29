@@ -3,10 +3,13 @@ import csv
 import zipfile
 import io
 import json
+import random
 import re
 import sqlite3
+import string
 import time
 from datetime import date
+from pathlib import Path
 from uuid import uuid4
 
 from games import LIMITS
@@ -46,16 +49,33 @@ def roster(rows):
     return robots
 
 
-def samples(count):
+TEST_WORDS = Path(__file__).with_name("test_teams.txt").read_text(encoding="utf-8").split()
+
+
+def samples(count, rng=None):
     require(type(count) == int and count >= 4, "At least four robots are required.")
+    rng = rng or random.Random()
+    words = TEST_WORDS.copy()
+    rng.shuffle(words)
+    used = set()
     rows = []
-    for i in range(1, count + 1):
-        name, n = "", i
-        while n:
-            n, rem = divmod(n - 1, 26)
-            name = chr(65 + rem) + name
-        rows.append(dict(id=("TEAM" + name)[-5:] + "-1", team="TEAM " + name,
-                         name="Robot " + name, status="Passed"))
+    while len(rows) < count:
+        # Once the word bank is exhausted, retain the 35:15 ratio.
+        roll = rng.randrange(100 if words else 50)
+        if roll < 15:
+            prefix = "".join(rng.choices(string.ascii_uppercase + string.digits, k=5))
+        elif roll < 50:
+            digits = rng.randint(2, 5)
+            prefix = str(rng.randrange(10 ** (digits - 1), 10 ** digits))
+        else:
+            prefix = words.pop()
+        if prefix in used:
+            continue
+        used.add(prefix)
+        size = rng.randint(2, 3) if rng.random() < 0.30 else 1
+        for digit in rng.sample(range(10), min(size, count - len(rows))):
+            rows.append(dict(id=f"{prefix}-{digit}", team=prefix,
+                             name=f"{prefix} Robot {digit}", status="Passed"))
     return roster(rows)
 
 

@@ -84,6 +84,7 @@ class Tournament:
 
         if action == "create":
             m.apply(cmd, now)
+            self.practice_robots = samples(4)
             return
         if not e:
             if action == "archive":
@@ -209,7 +210,7 @@ class Tournament:
             elif self.number:
                 row = schedule[self.number-1]
             else:
-                robots = samples(4)
+                robots = self.practice_robots
                 row = dict(red=[1,2],blue=[3,4],surrogates=[],result=None)
                 schedule = [row]
                 table = rankings(robots, schedule)
