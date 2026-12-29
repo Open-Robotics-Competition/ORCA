@@ -370,7 +370,7 @@ footer button:first-child {
     .match-id,
     .calculating-label,
     .count,
-    strong,
+    section > strong,
     .badges
   ) {
   position: absolute;
@@ -380,7 +380,7 @@ footer button:first-child {
   white-space: nowrap;
 }
 /* Compensate for the bundled font's high cap line in browser line boxes. */
-.audience :is(.teams, .match-id, .calculating-label, strong) {
+.audience :is(.teams, .match-id, .calculating-label, section > strong) {
   translate: 0 0.09em;
 }
 .audience .match-id {

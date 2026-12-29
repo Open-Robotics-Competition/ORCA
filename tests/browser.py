@@ -125,6 +125,14 @@ def check(url, browser):
         page.goto(url + ("/field" if page == field else "/control"))
     expect(a.get_by_role("status")).to_contain_text("(2)")
     a.screenshot(path="test-results/lobby.png")
+    expect(field.locator(".standby p")).to_have_text("Waiting for a match")
+    field.evaluate("document.fonts.ready")
+    for width, height in [(1920, 939), (1280, 800)]:
+        field.set_viewport_size({"width": width, "height": height})
+        brand = field.locator(".standby .brand").bounding_box()
+        message = field.locator(".standby p").bounding_box()
+        assert brand["y"] + brand["height"] < message["y"]
+    field.screenshot(path="test-results/standby.png")
     a.get_by_text("Standalone test match", exact=True).click()
     a.get_by_text("Open preview").first.click()
     expect(field.locator(".preview")).to_be_visible()
