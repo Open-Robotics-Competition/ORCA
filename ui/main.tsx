@@ -1,14 +1,13 @@
+import { Workspace } from "./events";
+import { Board } from "./board";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { field, useSession, useCues, type State, type Send } from "./session";
 import "./style.css";
+import "./events.css";
 
 document.title = "ORCA · " + (field ? "Field display" : "Match control");
 const sides = ["red", "blue"];
-const teams: Record<string, string[]> = {
-  red: ["Team A", "Team B"],
-  blue: ["Team C", "Team D"],
-};
 const logo = (game: string) => (
   <img
     className="logo"
@@ -43,7 +42,7 @@ function Alliance({ s, side, send }: { s: State; side: string; send: Send }) {
     <section className={"alliance " + side}>
       <header>
         <div>
-          <b>{teams[side].join("  /  ").toUpperCase()}</b>
+          <b>{s.lineup[side].map((r) => r.id).join("  /  ")}</b>
           <Indicators s={s} side={side} />
         </div>
         <div className="total">
@@ -133,25 +132,32 @@ function Control({ s, timer, send }: { s: State; timer: string; send: Send }) {
   const stage = s.stage;
   if (stage === "idle")
     return (
-      <main className="lobby">
-        <div className="eyebrow">STANDALONE TEST MATCH</div>
-        <h1>Choose a game</h1>
-        <p>
-          Try a two-minute match with four sample teams. No event setup
-          required.
-        </p>
-        <div className="cards">
-          {["LIFTOFF", "OVERLOAD"].map((game) => (
-            <button key={game} onClick={() => send("create", { game })}>
-              {logo(game)}
-              <span>
-                {game}
-                <b>Open preview ↗</b>
-              </span>
-            </button>
-          ))}
-        </div>
-      </main>
+      <Workspace
+        key={s.event?.uid || "library"}
+        s={s}
+        send={send}
+        practice={
+          <main className="lobby">
+            <div className="eyebrow">STANDALONE TEST MATCH</div>
+            <h1>Choose a game</h1>
+            <p>
+              Try a two-minute match with four sample teams. No event setup
+              required.
+            </p>
+            <div className="cards">
+              {["LIFTOFF", "OVERLOAD"].map((game) => (
+                <button key={game} onClick={() => send("create", { game })}>
+                  {logo(game)}
+                  <span>
+                    {game}
+                    <b>Open preview ↗</b>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </main>
+        }
+      />
     );
   return (
     <main className="console">
@@ -160,7 +166,10 @@ function Control({ s, timer, send }: { s: State; timer: string; send: Send }) {
           {logo(s.game)}
           <b>
             {s.game}
-            <small>TEST MATCH · Q1</small>
+            <small>
+              {s.number ? (s.editing ? "EDIT" : "QUALIFICATION") : "TEST MATCH"}{" "}
+              · Q{s.number || 1}
+            </small>
           </b>
         </div>
         <strong>{timer}</strong>
@@ -205,29 +214,32 @@ function Control({ s, timer, send }: { s: State; timer: string; send: Send }) {
         {stage === "preview" && (
           <button onClick={() => send("exit")}>Back</button>
         )}
-        <button
-          onClick={() => {
-            if (confirm("Clear scores and return to preview?")) send("reset");
-          }}
-        >
-          Reset
-        </button>
-        {["preview", "running"].includes(stage) && (
+        {!s.editing && (
           <button
             onClick={() => {
-              if (confirm("Replace both scores with simulated values?"))
-                send("simulate");
+              if (confirm("Clear scores and return to preview?")) send("reset");
             }}
           >
-            Simulate current match
+            Reset
           </button>
         )}
+        {(!s.number || s.event?.test) &&
+          ["preview", "running"].includes(stage) && (
+            <button
+              onClick={() => {
+                if (confirm("Replace both scores with simulated values?"))
+                  send("simulate");
+              }}
+            >
+              Simulate current match
+            </button>
+          )}
         {stage === "preview" && (
           <button className="go" onClick={() => send("start")}>
             Start match
           </button>
         )}
-        {stage === "running" && (
+        {stage === "running" && (!s.number || s.event?.test) && (
           <button className="stop" onClick={() => send("end")}>
             End match
           </button>
@@ -240,25 +252,25 @@ function Control({ s, timer, send }: { s: State; timer: string; send: Send }) {
         {stage === "results" && (
           <button onClick={() => send("edit")}>Edit scores</button>
         )}
-        {["calculating", "results"].includes(stage) && (
-          <button onClick={() => send("exit")}>Finish test</button>
-        )}
+        {["calculating", "results"].includes(stage) &&
+          (s.number ? (
+            <>
+              <button
+                onClick={() => {
+                  if (confirm("Discard unsaved changes?")) send("exit");
+                }}
+              >
+                Discard
+              </button>
+              <button className="go" onClick={() => send("save")}>
+                Save result
+              </button>
+            </>
+          ) : (
+            <button onClick={() => send("exit")}>Finish test</button>
+          ))}
       </footer>
     </main>
-  );
-}
-
-// In a standalone Q1 each pair has identical records. Initial order breaks ties.
-function practiceRank(s: State, side: string, index: number, posted: boolean) {
-  const before = (side === "red" ? 1 : 3) + index;
-  if (!posted || !s.scores) return "#" + before;
-  const { red, blue } = s.scores;
-  const blueFirst =
-    blue.rp > red.rp ||
-    (blue.rp === red.rp && Math.max(0, blue.total) > Math.max(0, red.total));
-  const change = blueFirst ? (side === "blue" ? 2 : -2) : 0;
-  return (
-    "#" + (before - change) + " (" + (change >= 0 ? "+" : "") + change + ")"
   );
 }
 
@@ -306,21 +318,38 @@ function Winner({ s }: { s: State }) {
 
 function Audience({ s, timer }: { s: State; timer: string }) {
   const [view, setView] = useState("Automatic");
+  const e = s.event;
+  const choices = ["Automatic"];
+  if (s.stage !== "idle") choices.push("Match preview");
+  if (e) choices.push("Team list");
+  if (e?.schedule.length)
+    choices.push("Schedule & rankings", "Schedule", "Rankings");
+  const selected = choices.includes(view) ? view : "Automatic";
   const stage =
-    view === "Match preview" && s.stage !== "idle" ? "preview" : s.stage;
+    selected === "Match preview"
+      ? "preview"
+      : selected === "Automatic"
+        ? s.stage
+        : "idle";
   return (
     <div className={"audience " + stage}>
       <div className="selector">
         <select
           aria-label="Display view"
-          value={stage === "idle" ? "Automatic" : view}
+          value={selected}
           onChange={(e) => setView(e.target.value)}
         >
-          <option>Automatic</option>
-          {s.stage !== "idle" && <option>Match preview</option>}
+          {choices.map((x) => (
+            <option key={x}>{x}</option>
+          ))}
         </select>
       </div>
-      {stage === "idle" ? (
+      {stage === "idle" && e ? (
+        <Board
+          e={e}
+          view={selected === "Automatic" ? "Schedule & rankings" : selected}
+        />
+      ) : stage === "idle" ? (
         <div className="standby">
           {brand}
           <p>Waiting for a match</p>
@@ -329,17 +358,35 @@ function Audience({ s, timer }: { s: State; timer: string }) {
         <div className="count">{timer}</div>
       ) : (
         <>
-          <div className="match-id">Q1</div>
+          <div className="match-id">Q{s.number || 1}</div>
           {sides.map((side) => (
             <section className={side} key={side}>
               <div className="teams">
-                {teams[side].map((name, index) => (
-                  <div key={name}>
-                    {name}
-                    {(stage === "preview" || stage === "results") && (
-                      <small>
-                        {practiceRank(s, side, index, stage === "results")}
-                      </small>
+                {s.lineup[side].map((r) => (
+                  <div key={r.id}>
+                    {stage === "preview" ? (
+                      <div className="identity">
+                        <div>
+                          {r.id}
+                          <small>#{r.rank}</small>
+                        </div>
+                        <span>{r.team}</span>
+                        <span>{r.name}</span>
+                      </div>
+                    ) : stage === "results" ? (
+                      <div className="rank-change">
+                        <span>{r.id}</span>
+                        <span>#{r.newRank}</span>
+                        <span>
+                          {r.rank === r.newRank
+                            ? "-"
+                            : r.rank > r.newRank
+                              ? "↑"
+                              : "↓"}
+                        </span>
+                      </div>
+                    ) : (
+                      r.id
                     )}
                   </div>
                 ))}
@@ -400,7 +447,9 @@ function App() {
       ) : (
         <nav>
           {brand}
-          <span>Match control</span>
+          <span>
+            {state?.stage === "idle" ? "Tournament manager" : "Match control"}
+          </span>
           <a href="/field" target="_blank" rel="noopener">
             Field display ↗
           </a>

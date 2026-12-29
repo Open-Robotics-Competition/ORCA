@@ -102,7 +102,7 @@ def restore(bundle):
     require(bundle["version"] == 1, "Unsupported event backup version.")
     data = bundle["event"]
     event = create(dict(data, test=False))
-    event["test"] = data["test"] is True
+    event["test"] = data.get("test") is True
     event["robots"] = roster(data["robots"])
     for m in data["schedule"]:
         ids = m["red"] + m["blue"]

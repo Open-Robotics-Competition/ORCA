@@ -8,7 +8,61 @@ type Score = {
   indicators: [string, boolean][];
   breakdown: (string | number | boolean | null)[][];
 };
+export type Robot = { id: string; team: string; name: string; status: string };
+export type Entry = Robot & {
+  rank: number;
+  newRank: number;
+  surrogate: boolean;
+};
+export type MatchRow = {
+  red: number[];
+  blue: number[];
+  surrogates: number[];
+  result: null | { red: number; blue: number; editable: boolean };
+};
+export type Rank = {
+  number: number;
+  rank: number;
+  wins: number;
+  losses: number;
+  ties: number;
+  normalized_rp: number;
+  matches_played: number;
+  total_score: number;
+};
+export type EventInfo = {
+  uid: string;
+  name: string;
+  date: string;
+  game: string;
+  test: boolean;
+};
+export type Tournament = EventInfo & {
+  location: string;
+  description: string;
+  eventId: string;
+  robots: Robot[];
+  schedule: MatchRow[];
+  rankings: Rank[];
+  metrics: null | {
+    mode: string;
+    batches: number;
+    iterations: number;
+    total_matches: number;
+    back_to_back_cases: number;
+    repeat_partner_cases: number;
+    repeat_opponent_cases: number;
+    minimum: number;
+    maximum: number;
+  };
+};
 export type State = {
+  saved: EventInfo[];
+  event: Tournament | null;
+  number: number | null;
+  editing: boolean;
+  busy: boolean;
+  lineup: Record<string, Entry[]>;
   stage: string;
   game: string;
   run: string;
@@ -41,6 +95,18 @@ export function useSession() {
       ws.onmessage = (e) => {
         if (ws !== socket.current) return;
         const data = JSON.parse(e.data);
+        if (data.backup) {
+          const link = document.createElement("a");
+          link.href = URL.createObjectURL(
+            new Blob([JSON.stringify(data.backup, null, 2)], {
+              type: "application/json",
+            }),
+          );
+          link.download = "orca-" + data.backup.event.uid + ".json";
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+          return;
+        }
         if (data.error) {
           sessionStorage.removeItem("pair");
           setError(data.error);

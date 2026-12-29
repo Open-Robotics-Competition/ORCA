@@ -1,0 +1,115 @@
+import { useEffect, useState } from "react";
+import { color, pair } from "./events";
+import type { Tournament } from "./session";
+
+function WindowRows({
+  count,
+  render,
+}: {
+  count: number;
+  render: (i: number) => React.ReactNode;
+}) {
+  const [start, set] = useState(0);
+  useEffect(() => {
+    set(0);
+    if (count <= 8) return;
+    const id = setInterval(() => set((i) => (i + 1) % count), 3000);
+    return () => clearInterval(id);
+  }, [count]);
+  return (
+    <>
+      {Array.from({ length: Math.min(count, 8) }, (_, offset) =>
+        render((start + offset) % count),
+      )}
+    </>
+  );
+}
+
+export function Board({ e, view }: { e: Tournament; view: string }) {
+  const mark = (
+    <img alt={e.game} src={"/" + e.game.toLowerCase() + "_logo.png"} />
+  );
+  if (view === "Team list" || !e.schedule.length)
+    return (
+      <div className="board team-board">
+        {mark}
+        <h1>TOURNAMENT TEAMS</h1>
+        <div className="roster-board">
+          <WindowRows
+            count={Math.ceil(e.robots.length / 2)}
+            render={(i) => (
+              <div key={i}>
+                {e.robots.slice(i * 2, i * 2 + 2).map((r) => (
+                  <div key={r.id}>
+                    <b>{r.id}</b>
+                    <span>{r.team}</span>
+                    <span>{r.name}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          />
+        </div>
+      </div>
+    );
+  return (
+    <div className={"board " + (view === "Schedule & rankings" ? "split" : "")}>
+      {view !== "Rankings" && (
+        <article>
+          {mark}
+          <h2>MATCH SCHEDULE</h2>
+          <div className="board-head">
+            <span>Match</span>
+            <span>Red alliance</span>
+            <span>Blue alliance</span>
+            <span>Score</span>
+          </div>
+          <WindowRows
+            count={e.schedule.length}
+            render={(i) => {
+              const m = e.schedule[i];
+              return (
+                <div className={"board-row " + color(m)} key={i}>
+                  <span>Q{i + 1}</span>
+                  <span>{pair(e, m, "red")}</span>
+                  <span>{pair(e, m, "blue")}</span>
+                  <span>
+                    {m.result ? m.result.red + "–" + m.result.blue : "0-0"}
+                  </span>
+                </div>
+              );
+            }}
+          />
+        </article>
+      )}
+      {view !== "Schedule" && (
+        <article className="standing">
+          {mark}
+          <h2>RANKINGS</h2>
+          <div className="board-head">
+            <span>Rank</span>
+            <span>Team</span>
+            <span>W/L</span>
+            <span>RP</span>
+          </div>
+          <WindowRows
+            count={e.rankings.length}
+            render={(i) => {
+              const r = e.rankings[i];
+              return (
+                <div key={i} className="board-row">
+                  <span>{r.rank}</span>
+                  <span>{e.robots[r.number - 1].id}</span>
+                  <span>
+                    {r.wins}-{r.losses}
+                  </span>
+                  <span>{r.normalized_rp.toFixed(2)}</span>
+                </div>
+              );
+            }}
+          />
+        </article>
+      )}
+    </div>
+  );
+}

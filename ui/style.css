@@ -410,13 +410,6 @@ footer button:first-child {
 .teams > div {
   position: relative;
 }
-.teams small {
-  position: absolute;
-  top: calc(50% + 6.5dvh);
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: min(5.33dvh, 6vw);
-}
 .audience .calculating-label {
   top: 90%;
   font-size: min(8.67dvh, 6.8vw);
@@ -510,10 +503,6 @@ footer button:first-child {
   left: var(--roster);
   gap: calc(9dvh - 1em);
   font-size: min(5.07dvh, 6vw);
-}
-.results .teams small {
-  top: calc(50% + 4dvh);
-  font-size: min(3.33dvh, 4vw);
 }
 .results strong {
   top: 31.075%;
