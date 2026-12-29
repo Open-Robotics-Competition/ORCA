@@ -12,6 +12,18 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
 
+def check_animation(field, clip=None):
+    image = field.locator(".result-animation")
+    expect(image).to_have_attribute("src", re.compile("^blob:"))
+    if clip:
+        expect(image).to_have_attribute("data-clip", f"/Overload_{clip}.gif")
+    expect(field.locator(".audience")).to_have_css("background-color", "rgb(18, 20, 25)")
+    expect(field.locator(".breakdown")).to_have_count(0)
+    field.wait_for_function("document.querySelector('.result-animation')?.naturalWidth === 1536")
+    expect(field.locator(".breakdown")).to_have_count(2, timeout=11000)
+    expect(image).to_have_count(0)
+
+
 def check_score_positions(field, red_fraction):
     for side, fraction in (("red", red_fraction), ("blue", 1 - red_fraction)):
         box = field.locator(f".{side} strong").bounding_box()
@@ -158,6 +170,7 @@ def check_playoffs(a, field, double, names):
     expect(field.locator(".calculating .alliance-heading")).to_have_text(headings)
     field.screenshot(path="test-results/elim-calculating.png")
     click("Post results")
+    check_animation(field, "Tie")
     expect(field.locator(".winner")).to_have_text("REPLAY REQUIRED")
     expect(field.locator(".alliance-status")).to_have_text(["MATCH " + key.removeprefix("M") + "-2"] * 2)
     expect(field.locator(".match-id")).to_have_text(key+"-1")
@@ -249,6 +262,7 @@ def check(url, browser):
     a.get_by_text("End match").click()
     expect(field.locator(".calculating-label")).to_have_text("CALCULATING SCORES")
     a.get_by_text("Post results").click()
+    check_animation(field, "Red_Wins")
     expect(field.locator(".winner")).to_have_text("RED WINS!")
     field.screenshot(path="test-results/result.png")
     a.get_by_text("Finish test").click()
@@ -295,7 +309,7 @@ def check(url, browser):
                  for label in ("Scale 1", "Scale 2", "Scale 3", "Ground"))
     assert 36 <= blocks <= 56
     a.get_by_text("Post results").click()
-    expect(field.locator(".breakdown")).to_have_count(2)
+    check_animation(field)
     a.get_by_text("Finish test").click()
     a.get_by_text("Standalone test match", exact=True).click()
     a.locator(".cards button").filter(has_text="OVERLOAD").click()
@@ -323,11 +337,19 @@ def check(url, browser):
     assert cards.last.bounding_box()["y"] + cards.last.bounding_box()["height"] < field.locator(".calculating-label").bounding_box()["y"]
     field.screenshot(path="test-results/calculating.png")
     a.get_by_text("Post results").click()
+    check_animation(field, "Red_Wins")
     expect(field.locator(".winner")).to_have_text("RED WINS!")
     expect(field.locator(".owned")).to_have_count(2)
     expect(field.locator(".results .blue strong")).to_have_text("15")
     check_score_positions(field, 0.36)
     field.screenshot(path="test-results/posted.png")
+    a.get_by_text("Edit scores").click()
+    a.get_by_label("Increase blue Scale 2").click()
+    a.get_by_label("Increase blue Scale 2").click()
+    expect(a.locator(".blue .total")).to_contain_text("23")
+    a.get_by_text("Post results").click()
+    check_animation(field, "Blue_Wins")
+    expect(field.locator(".winner")).to_have_text("BLUE WINS!")
     a.get_by_text("Finish test").click()
     a.set_viewport_size({"width": 1440, "height": 900})
     field.set_viewport_size({"width":1280,"height":720})
@@ -409,6 +431,7 @@ def check(url, browser):
     expect(field.locator(".calculating-label")).to_be_visible()
     a.get_by_text("Simulate current match").click()
     a.get_by_text("Post results").click()
+    check_animation(field)
     expect(field.locator(".rank-change")).to_have_count(4)
     expect(a.get_by_text("Simulate current match")).to_have_count(0)
     ranks = field.locator(".rank-change > span:nth-child(2)").all_text_contents()

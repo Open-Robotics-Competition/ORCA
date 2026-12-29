@@ -6,6 +6,7 @@ import {
   resultsPage,
 } from "./playoffs";
 import { Workspace } from "./events";
+import { outcome, useResultAnimation } from "./resultAnimation";
 import games from "../games/seasons.json";
 import { Board } from "./board";
 import { useState } from "react";
@@ -342,9 +343,7 @@ function ResultPanel({ s, side }: { s: State; side: string }) {
 }
 
 function Winner({ s }: { s: State }) {
-  const { red, blue } = s.scores!;
-  const winner =
-    red.total === blue.total ? "tie" : red.total > blue.total ? "red" : "blue";
+  const winner = outcome(s);
   return (
     <div
       className={
@@ -427,6 +426,7 @@ function Audience({
       : selected === "Automatic"
         ? s.stage
         : "idle";
+  const { animation, skip } = useResultAnimation(s, stage);
   return (
     <div className={"audience " + stage}>
       <div className="selector">
@@ -457,6 +457,14 @@ function Audience({
         </div>
       ) : stage === "countdown" ? (
         <div className="count">{timer}</div>
+      ) : animation ? (
+        <img
+          className="result-animation"
+          src={animation.url}
+          data-clip={animation.src}
+          alt=""
+          onError={skip}
+        />
       ) : (
         <>
           <div className="match-id">

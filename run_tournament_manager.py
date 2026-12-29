@@ -32,7 +32,7 @@ settings.configure(
 
 
 # Only the small, bundled assets matched by urlpatterns are served here.
-TYPES = {".js": "text/javascript", ".css": "text/css", ".png": "image/png",
+TYPES = {".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".gif": "image/gif",
          ".ttf": "font/ttf", ".mp3": "audio/mpeg", ".html": "text/html"}
 
 
@@ -52,7 +52,7 @@ def page(request):
 
 urlpatterns = [
     re_path(r"^(?:control|field)?/?$", page),
-    re_path(r"^(?P<path>assets/[\w.-]+|[\w-]+\.(?:png|ttf|mp3))$", asset),
+    re_path(r"^(?P<path>assets/[\w.-]+|[\w-]+\.(?:png|gif|ttf|mp3))$", asset),
 ]
 
 

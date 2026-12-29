@@ -417,6 +417,11 @@ footer button:first-child {
   top: 90%;
   font-size: min(8.67dvh, 6.8vw);
 }
+.result-animation {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
 .countdown .count {
   top: 57.5%;
   font-size: min(86.67dvh, 145vw);
