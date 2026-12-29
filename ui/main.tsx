@@ -363,12 +363,10 @@ function TeamCard({
   robot,
   event,
   showStandings,
-  alliance,
 }: {
   robot: Entry;
   event: Tournament | null;
   showStandings: boolean;
-  alliance?: string;
 }) {
   const record = event?.rankings.find(
     (row) => event.robots[row.number - 1].id === robot.id,
@@ -377,7 +375,6 @@ function TeamCard({
     <div className="identity">
       <div>
         {robot.id}
-        {alliance && <div className="elim-tag">{alliance}</div>}
         {showStandings && (
           <>
             <div className="record">
@@ -455,6 +452,12 @@ function Audience({ s, timer }: { s: State; timer: string }) {
           {sides.map((side) => (
             <section className={side} key={side}>
               <div className="teams">
+                {s.elim && (stage === "preview" || stage === "calculating") && (
+                  <div className="alliance-heading">
+                    Alliance {seed(s, side)}
+                    {series(s)}
+                  </div>
+                )}
                 {s.lineup[side].map((r) => (
                   <div key={r.id}>
                     {stage === "preview" || stage === "calculating" ? (
@@ -462,11 +465,6 @@ function Audience({ s, timer }: { s: State; timer: string }) {
                         robot={r}
                         event={s.number ? e : null}
                         showStandings={stage === "preview" && !s.elim}
-                        alliance={
-                          stage === "preview" && s.elim
-                            ? "A" + seed(s, side) + series(s)
-                            : undefined
-                        }
                       />
                     ) : stage === "results" ? (
                       s.elim ? (

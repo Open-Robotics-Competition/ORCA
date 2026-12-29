@@ -87,11 +87,14 @@ def check_playoffs(a, field, double):
     key = "M1" if double else "QF1"
     click("Run")
     expect(field.locator(".match-id")).to_have_text(key)
-    expect(field.locator(".identity .elim-tag")).to_have_count(4)
+    headings = ["Alliance 1", "Alliance 8"]
+    expect(field.locator(".preview .alliance-heading")).to_have_text(headings)
     expect(field.locator(".record,.badges")).to_have_count(0)
     field.screenshot(path="test-results/elim-preview.png")
     click("Start match")
     click("End match")
+    expect(field.locator(".calculating .alliance-heading")).to_have_text(headings)
+    field.screenshot(path="test-results/elim-calculating.png")
     click("Post results")
     expect(field.locator(".winner")).to_have_text("REPLAY REQUIRED")
     expect(field.locator(".match-id")).to_have_text(key+"-1")
@@ -218,6 +221,7 @@ def check(url, browser):
     expect(field.locator(".calculating-label")).to_be_visible()
     cards = field.locator(".calculating .identity")
     expect(cards).to_have_count(4)
+    expect(field.locator(".alliance-heading")).to_have_count(0)
     expect(cards.locator(".record, small")).to_have_count(0)
     expect(cards.first).to_have_text("TEAMA-1TEAM ARobot A")
     assert cards.last.bounding_box()["y"] + cards.last.bounding_box()["height"] < field.locator(".calculating-label").bounding_box()["y"]

@@ -182,14 +182,19 @@
 .plinth img {
   width: min(27vw, 48dvh);
 }
-.elim-tag {
-  font-size: min(3dvh, 1.85vw);
+.audience .teams > .alliance-heading {
+  position: absolute;
+  bottom: calc(100% + 1dvh);
+  left: 5%;
+  width: 90%;
+  height: 4.6dvh;
+  display: grid;
+  place-items: center;
+  border-radius: 1dvh;
+  background: var(--result-bg);
   color: white;
-  white-space: nowrap;
-}
-.identity .elim-tag {
-  font-size: min(3.3dvh, 1.8vw);
-  text-align: right;
+  font: min(3.2dvh, 1.9vw) Field;
+  text-transform: uppercase;
 }
 .rank-change.elim-rank {
   grid-template-columns: 66% 34%;
