@@ -2,7 +2,7 @@
 import random
 from uuid import uuid4
 
-from games import LIMITS, blank, simulate, summarize
+from games import CURRENT_GAME, LIMITS, blank, simulate, summarize
 
 COUNTDOWN = 1.5
 DURATION = 120
@@ -10,7 +10,7 @@ DURATION = 120
 
 class Practice:
     def __init__(self):
-        self.game = "LIFTOFF"
+        self.game = CURRENT_GAME
         self.stage = "idle"
         self.run = uuid4().hex
         self.start = None

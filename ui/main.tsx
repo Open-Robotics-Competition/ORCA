@@ -6,6 +6,7 @@ import {
   resultsPage,
 } from "./playoffs";
 import { Workspace } from "./events";
+import games from "../games/seasons.json";
 import { Board } from "./board";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -174,7 +175,7 @@ function Control({ s, timer, send }: { s: State; timer: string; send: Send }) {
               required.
             </p>
             <div className="cards">
-              {["LIFTOFF", "OVERLOAD"].map((game) => (
+              {games.map((game) => (
                 <button key={game} onClick={() => send("create", { game })}>
                   {logo(game)}
                   <span>

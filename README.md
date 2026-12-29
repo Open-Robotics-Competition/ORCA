@@ -2,6 +2,8 @@
 
 Offline tournament server for ORC robotics events. This repository is independent of the desktop application.
 
+List supported games in `games/seasons.json` with the current season first. The first entry sets the default game and appears first in standalone match selection. After changing the list, rebuild the UI and restart the server. Saved events retain their selected game.
+
 ## Delivery plan
 
 1. Standalone LIFTOFF and OVERLOAD matches with a server clock, isolated scoring, networked control and audience views, reconnect and controller presence.

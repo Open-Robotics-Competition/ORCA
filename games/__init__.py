@@ -1,6 +1,10 @@
+import json
+from pathlib import Path
+
 from . import liftoff, overload
 
 RULES = {"LIFTOFF": liftoff, "OVERLOAD": overload}
+CURRENT_GAME = json.loads(Path(__file__).with_name("seasons.json").read_text(encoding="utf-8"))[0]
 FOULS = {"major_foul": None, "minor_foul": None}
 LIMITS = {
     "LIFTOFF": {"goal": None, "exc": None, "p1": 2, "p2": 2, **FOULS},

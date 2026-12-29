@@ -8,6 +8,7 @@ import {
   resultsPage,
 } from "./playoffs";
 import { useState, type ReactNode } from "react";
+import games from "../games/seasons.json";
 import type { State, Send, Tournament, Robot, MatchRow } from "./session";
 
 type Props = { s: State; send: Send };
@@ -73,10 +74,11 @@ function Details({
         <select
           name="game"
           disabled={!!e?.schedule.length}
-          defaultValue={e?.game}
+          defaultValue={e?.game ?? games[0]}
         >
-          <option>LIFTOFF</option>
-          <option>OVERLOAD</option>
+          {games.map((game) => (
+            <option key={game}>{game}</option>
+          ))}
         </select>
       </label>
       <label>
