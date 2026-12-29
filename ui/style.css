@@ -53,7 +53,6 @@ footer,
 header,
 .matchbar,
 .matchbar > div,
-.owners,
 .owners div,
 .badges,
 .row,
@@ -273,19 +272,34 @@ button[aria-pressed="true"] {
 input::-webkit-inner-spin-button {
   appearance: none;
 }
-.owners,
-footer {
-  justify-content: space-between;
-  padding-top: 12px;
-  flex-wrap: wrap;
+@media (min-width: 741px) {
+  .overload {
+    grid-template-columns: 1fr clamp(180px, 22vw, 280px) 1fr;
+    grid-template-rows: auto 1fr;
+    row-gap: 0;
+  }
+  .overload .alliance {
+    grid-row: 1 / 3;
+    display: grid;
+    grid-template-rows: subgrid;
+  }
+  .owners {
+    grid-area: 2 / 2;
+  }
 }
 .owners div {
   gap: 5px;
-  font-weight: bold;
+  padding: 6px 0;
+  border-top: 1px solid transparent;
 }
 .owners button {
-  padding: 0 12px;
+  flex: 1;
+  padding: 0;
+  min-height: clamp(44px, 6vh, 68px);
   text-transform: capitalize;
+}
+.owners .neutral {
+  flex: 1.3;
 }
 .owners button[aria-pressed="true"]:not(.neutral) {
   background: var(--accent);
@@ -293,6 +307,8 @@ footer {
   outline: 2px solid white;
 }
 footer {
+  padding-top: 12px;
+  flex-wrap: wrap;
   justify-content: flex-end;
 }
 footer button {
@@ -438,8 +454,9 @@ footer button:first-child {
   .panels {
     gap: 8px;
   }
-  .owners button {
-    padding: 0 7px;
+  .owners div {
+    padding: 5px 0;
+    font-size: 14px;
   }
 }
 @media (max-width: 740px) {
@@ -463,9 +480,7 @@ footer button:first-child {
   .matchbar strong {
     font-size: 30px;
   }
-  .owners {
-    justify-content: center;
-  }
+
   .lobby {
     margin: 4vh auto;
   }

@@ -40,7 +40,17 @@ def check(url, browser):
     a.get_by_text("Open preview").last.click()
     a.get_by_label("Scale 1 blue").click()
     expect(a.locator(".blue .total")).to_contain_text("15")
-    a.set_viewport_size({"width": 1024, "height": 768})
+    for width, height in [(1536, 723), (768, 1024), (1024, 768)]:
+        a.set_viewport_size({"width": width, "height": height})
+        for n in range(1, 4):
+            owner = a.get_by_label(f"Scale {n} neutral").bounding_box()
+            for side in ("red", "blue"):
+                counter = a.get_by_label(f"{side} Scale {n}", exact=True).bounding_box()
+                assert abs(owner["y"] - counter["y"]) < 1
+    a.get_by_text("Flip").click()
+    expect(a.locator(".owners div").first.locator("button").first).to_have_text("blue")
+    expect(a.get_by_label("Scale 1 blue")).to_have_attribute("aria-pressed", "true")
+    a.get_by_text("Flip").click()
     a.screenshot(path="test-results/overload.png")
     a.on("dialog", lambda dialog: dialog.accept())
     a.get_by_text("Simulate current match").click()

@@ -169,39 +169,38 @@ function Control({ s, timer, send }: { s: State; timer: string; send: Send }) {
           <button onClick={() => setFlip(!flip)}>⇄ Flip</button>
         </div>
       </div>
-      <div className="panels">
-        {order.map((side) => (
-          <Alliance key={side} {...{ s, side, send }} />
-        ))}
+      <div className={s.game === "OVERLOAD" ? "panels overload" : "panels"}>
+        <Alliance key={order[0]} side={order[0]} s={s} send={send} />
+        {s.game === "OVERLOAD" && (
+          <fieldset
+            aria-label="Scale ownership"
+            disabled={["countdown", "results"].includes(stage)}
+            className="owners"
+          >
+            {scales.map((n) => {
+              const key = "scale" + n + "_owned";
+              const owner =
+                order.find((side) => s.scores![side].values[key]) || "neutral";
+              return (
+                <div key={n}>
+                  {[order[0], "neutral", order[1]].map((side) => (
+                    <button
+                      key={side}
+                      aria-label={"Scale " + n + " " + side}
+                      className={side}
+                      aria-pressed={owner === side}
+                      onClick={() => send("set", { side, key })}
+                    >
+                      {side === "neutral" ? "Scale " + n : side}
+                    </button>
+                  ))}
+                </div>
+              );
+            })}
+          </fieldset>
+        )}
+        <Alliance key={order[1]} side={order[1]} s={s} send={send} />
       </div>
-      {s.game === "OVERLOAD" && (
-        <fieldset
-          disabled={["countdown", "results"].includes(stage)}
-          className="owners"
-        >
-          {scales.map((n) => {
-            const key = "scale" + n + "_owned";
-            const owner =
-              order.find((side) => s.scores![side].values[key]) || "neutral";
-            return (
-              <div key={n}>
-                Scale {n}
-                {[order[0], "neutral", order[1]].map((side) => (
-                  <button
-                    key={side}
-                    aria-label={"Scale " + n + " " + side}
-                    className={side}
-                    aria-pressed={owner === side}
-                    onClick={() => send("set", { side, key })}
-                  >
-                    {side === "neutral" ? "–" : side}
-                  </button>
-                ))}
-              </div>
-            );
-          })}
-        </fieldset>
-      )}
       <footer>
         {stage === "preview" && (
           <button onClick={() => send("exit")}>Back</button>
