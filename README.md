@@ -76,7 +76,9 @@ The practice session survives browser refreshes and closed tabs. It is held in m
 
 ## Build the Windows app
 
-After installing the development dependencies below, run `.\build_app.ps1` from ORCA_Gen2. It checks TypeScript, rebuilds the web client and packages the server with PyInstaller. The default output is `..\release\TournamentManager\TournamentManager.exe`. Distribute the entire TournamentManager folder together. Event databases stay outside the release.
+After installing the development dependencies below, run `.\build_app.ps1` from ORCA_Gen2. It checks TypeScript, rebuilds the web client and packages the server with PyInstaller. The script looks for Node.js on PATH, then uses the Node runtime bundled with Playwright in the build Python environment. To select a specific executable, pass `-Node "C:\Program Files\nodejs\node.exe"`.
+
+The default output is `..\release\TournamentManager\TournamentManager.exe`. Distribute the entire TournamentManager folder together. Event databases stay outside the release.
 
 Run `.\TournamentManager.exe` from the release folder, optionally with `--lan` or `--port 8080`. Open the links printed in the console. The target computer does not need Python or Node.js.
 

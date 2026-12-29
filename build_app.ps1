@@ -1,11 +1,14 @@
 param(
 	[Parameter(Position = 0)]
-	[string]$OutputDirectory = (Join-Path (Split-Path -Parent $PSScriptRoot) "release"),
-	[string]$Python = (Join-Path $PSScriptRoot ".venv\Scripts\python.exe")
+	[string]$OutputDirectory,
+	[string]$Python,
+	[string]$Node
 )
 
 $ErrorActionPreference = "Stop"
 $appRoot = $PSScriptRoot
+if (-not $OutputDirectory) { $OutputDirectory = Join-Path (Split-Path -Parent $appRoot) "release" }
+if (-not $Python) { $Python = Join-Path $appRoot ".venv\Scripts\python.exe" }
 $releaseRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 $outputDirectory = Join-Path $releaseRoot "TournamentManager"
 $temporaryDirectory = Join-Path ([System.IO.Path]::GetTempPath()) ("orc-build-" + [guid]::NewGuid().ToString("N"))
@@ -19,14 +22,27 @@ if ($LASTEXITCODE -ne 0) {
 	throw "Install requirements-dev.txt in the build Python and ensure Tcl/Tk is available."
 }
 
+if (-not $Node) {
+	$Node = (Get-Command node.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+	if (-not $Node) {
+		# Playwright ships a Node runtime with the development dependencies.
+		$Node = & $Python -c "import importlib.util, pathlib; p = importlib.util.find_spec('playwright'); print(pathlib.Path(p.origin).parent / 'driver' / 'node.exe' if p else '')"
+	}
+}
+if (-not $Node -or -not (Test-Path -LiteralPath $Node -PathType Leaf)) {
+	throw "Node.js not found. Install requirements-dev.txt for Playwright's bundled Node, or pass -Node C:\path\to\node.exe."
+}
+$Node = (Resolve-Path -LiteralPath $Node).ProviderPath
+Write-Host "Using Node.js at $Node"
+
 if (-not (Test-Path (Join-Path $appRoot "node_modules\vite\bin\vite.js"))) {
 	throw "Run npm ci in $appRoot before building."
 }
 Push-Location -LiteralPath $appRoot
 try {
-	& node node_modules/typescript/bin/tsc --noEmit
+	& $Node node_modules/typescript/bin/tsc --noEmit
 	if ($LASTEXITCODE -ne 0) { throw "TypeScript validation failed." }
-	& node node_modules/vite/bin/vite.js build
+	& $Node node_modules/vite/bin/vite.js build
 	if ($LASTEXITCODE -ne 0) { throw "Frontend build failed." }
 }
 finally {
