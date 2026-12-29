@@ -129,8 +129,12 @@ export function Board({ e, view }: { e: Tournament; view: string }) {
                     </small>
                     <small>{robot.name}</small>
                   </div>
-                  <span>
-                    {r.wins}-{r.losses}
+                  <span className="ranking-record">
+                    <span>{r.wins}</span>-
+                    <span>
+                      {r.losses}
+                      {r.ties > 0 && `-${r.ties}`}
+                    </span>
                   </span>
                   <span>{r.normalized_rp.toFixed(2)}</span>
                 </div>

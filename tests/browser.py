@@ -1,4 +1,5 @@
 """End-to-end smoke test. Run after building the web client."""
+import re
 import socket
 import zipfile
 import subprocess
@@ -207,7 +208,25 @@ def check(url, browser):
     a.get_by_text("Edit", exact=True).first.click()
     expect(a.get_by_text("Reset",exact=True)).to_have_count(0)
     expect(a.get_by_text("Start match")).to_have_count(0)
+    if red == blue:
+        a.get_by_label("Increase red Goals").click()
     a.get_by_text("Save result").click()
+    # End Q2 scoreless so the board shows both record formats together.
+    a.get_by_text("Run", exact=True).nth(1).click()
+    a.get_by_text("Start match").click()
+    a.get_by_text("End match").click()
+    a.get_by_text("Post results").click()
+    a.get_by_text("Save result").click()
+    for view in ("Schedule & rankings", "Rankings"):
+        field.get_by_label("Display view").select_option(view)
+        records = field.locator(".ranking-record")
+        expect(records.filter(has_text=re.compile(r"^\d+-\d+-1$"))).to_have_count(4)
+        values = records.all_text_contents()
+        assert any(value in ("1-0", "0-1") for value in values)
+        assert len(set(records.locator("span:last-child").evaluate_all(
+            "cells => cells.map(cell => cell.getBoundingClientRect().left)"
+        ))) == 1
+    field.get_by_label("Display view").select_option("Automatic")
     a.get_by_text("Simulate remaining matches").click()
     expect(a.get_by_text("Qualifications complete")).to_be_visible()
     expect(field.locator(".split")).to_be_visible()

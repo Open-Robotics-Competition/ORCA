@@ -368,8 +368,17 @@
   color: #c5cfde;
   white-space: nowrap;
 }
-.standing :is(.board-head, .board-row) > span:nth-child(3) {
+.standing .board-head > span:nth-child(3) {
   text-align: center;
+}
+/* Keep the W/L separator centered even when a tie count follows. */
+.ranking-record {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  white-space: nowrap;
+}
+.ranking-record > :first-child {
+  text-align: right;
 }
 .standing .board-row > span:last-child {
   color: var(--gold);
