@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import type { Tournament, Send, Playoff, ElimMatch } from "./session";
-import { AlliancePair, Bracket } from "./bracket";
+import { AlliancePair, Bracket, isConditionalFinal } from "./bracket";
 import "./playoffs.css";
 
 type Props = { e: Tournament; send: Send };
@@ -314,6 +314,7 @@ export function BracketControl({ e, send }: Props) {
           </thead>
           <tbody>
             {p.rows.map((m) => {
+              if (m.skipped) return null;
               const last = m.history.at(-1);
               return (
                 <tr
@@ -325,7 +326,9 @@ export function BracketControl({ e, send }: Props) {
                         : last.red > last.blue
                           ? "redWin"
                           : "blueWin"
-                      : ""
+                      : isConditionalFinal(p, m)
+                        ? "conditional-final"
+                        : ""
                   }
                 >
                   <td>
@@ -335,11 +338,7 @@ export function BracketControl({ e, send }: Props) {
                   <td>{sideText(e, m, "red")}</td>
                   <td>{sideText(e, m, "blue")}</td>
                   <td>
-                    {last
-                      ? last.red + "–" + last.blue
-                      : m.skipped
-                        ? "Not needed"
-                        : "—"}
+                    {last ? last.red + "–" + last.blue : "—"}
                     {m.history.length > 1 && (
                       <details>
                         <summary>History</summary>

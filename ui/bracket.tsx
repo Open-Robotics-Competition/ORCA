@@ -89,14 +89,14 @@ const double8: Point[] = [
   [1, 920],
   [2, 810],
   [2, 292],
-  [3, 810],
+  [3, 675],
 ];
 const double4: Point[] = [
   [0, 200],
   [0, 440],
   [0, 800],
   [1, 320],
-  [1, 800],
+  [1, 670],
 ];
 function layout(p: Playoff, m: ElimMatch): Point {
   const n = Number(m.key.slice(-1)),
@@ -129,10 +129,20 @@ function slot(n: number | null, ref: number | string) {
     (String(ref)[0] === "W" ? "Winner of " : "Loser of ") + String(ref).slice(1)
   );
 }
+export function isConditionalFinal(p: Playoff, m: ElimMatch) {
+  return (
+    m.key === (p.kind === "double" ? "F2" : "F3") &&
+    !m.ready &&
+    !m.history.length &&
+    !m.skipped
+  );
+}
+
 export function Bracket({ e }: { e: Tournament }) {
   const p = e.playoff!,
     compact = p.kind === "double" && p.count > 4;
-  const positions = p.rows.map((m) => layout(p, m));
+  const rows = p.rows.filter((m) => !m.skipped);
+  const positions = rows.map((m) => layout(p, m));
   const cols = 1 + Math.max(...positions.map(([x]) => x));
   const step = 1400 / cols,
     w = Math.min(480, step - 34),
@@ -176,7 +186,7 @@ export function Bracket({ e }: { e: Tournament }) {
           </g>
         </g>
       ))}
-      {p.rows.map((m, i) => {
+      {rows.map((m, i) => {
         const [x, y] = coords[i];
         if (m.key === "P3") return null;
         if (m.key === "F2" || m.key === "F3")
@@ -185,13 +195,13 @@ export function Bracket({ e }: { e: Tournament }) {
               key={i}
               stroke="#68717a"
               strokeWidth="5"
-              d={"M" + x + " " + coords[i - 1][1] + "V" + y}
+              d={`M${x} ${coords[i - 1][1] + h / 2}V${y - h / 2}`}
             />
           );
         return m.sources.map((ref, j) => {
           if (typeof ref !== "string" || ref.startsWith("L")) return null;
           const [a, b] =
-            coords[p.rows.findIndex((r) => (r.base ?? r.key) === ref.slice(1))];
+            coords[rows.findIndex((r) => (r.base ?? r.key) === ref.slice(1))];
           return (
             <line
               key={j}
@@ -205,7 +215,7 @@ export function Bracket({ e }: { e: Tournament }) {
           );
         });
       })}
-      {p.rows.map((m, i) => {
+      {rows.map((m, i) => {
         const [x, y] = coords[i],
           last = m.history.at(-1);
         const background = last
@@ -215,17 +225,15 @@ export function Bracket({ e }: { e: Tournament }) {
               ? "#5b2324"
               : "#1d2959"
           : "#464a50";
-        const score = last
-          ? last.red + "–" + last.blue
-          : m.skipped
-            ? "N/A"
-            : "–";
+        const score = last ? last.red + "–" + last.blue : "–";
         return (
           <g
             key={m.key}
             transform={"translate(" + x + " " + y + ")"}
             textAnchor="middle"
-            opacity={m.skipped ? 0.55 : 1}
+            className={
+              isConditionalFinal(p, m) ? "conditional-final" : undefined
+            }
           >
             <rect
               x={-w / 2}

@@ -277,6 +277,24 @@ class PlayoffTests(unittest.TestCase):
                 self.send(action)
         self.assertEqual(len(self.info()["podium"][2]),1)
 
+    def test_conditional_finals(self):
+        for kind in ("single", "double"):
+            for needed in (False, True):
+                p = dict(count=2, kind=kind, extended=True, bronze=False, history={}, locked=False)
+                red, blue = dict(red=1, blue=0), dict(red=0, blue=1)
+                if kind == "double":
+                    save(p, "M1", red, False)
+                else:
+                    save(p, "F1", red, False)
+                prior = "F1" if kind == "double" else "F2"
+                save(p, prior, dict(red=1, blue=1), False)
+                final = bracket(p)[0][-1]
+                self.assertFalse(final["ready"] or final["skipped"])
+                save(p, prior, blue if needed else red, False)
+                final = bracket(p)[0][-1]
+                self.assertEqual(final["ready"], needed)
+                self.assertEqual(final["skipped"], not needed)
+
     def test_final_split(self):
         self.start(2)
         p = self.t.event["playoff"]

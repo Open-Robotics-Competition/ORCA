@@ -112,6 +112,9 @@ def check_playoffs(a, field, double):
     expect(field.locator(".bracket")).to_have_count(0)
     expect(field.get_by_label("Display view")).not_to_contain_text("Elimination bracket")
     a.screenshot(path="test-results/config.png")
+    conditional = "F2" if double else "F3"
+    expect(a.locator(".bracket .conditional-final > text").first).to_have_text(conditional)
+    expect(a.locator(".bracket .conditional-final")).to_have_count(1)
     click_without_dialog(a, "Cancel")
     expect(a.get_by_role("button", name="Undo", exact=True)).to_be_enabled()
     expect(members).to_have_count(robots)
@@ -120,6 +123,12 @@ def check_playoffs(a, field, double):
     expect(heading).to_have_text(f"BRACKET PREVIEW - {13 if double else 10} MATCHES")
     click_without_dialog(a, "Start bracket")
     expect(field.locator(".bracket")).to_contain_text("ELIMINATION BRACKET")
+    expect(field.locator(".bracket .conditional-final > text").first).to_have_text(conditional)
+    expect(a.locator("tr.conditional-final td").first).to_have_text(conditional)
+    if double:
+        lower = field.locator(".bracket").get_by_text("M11", exact=True)
+        previous = field.locator(".bracket").get_by_text("M9", exact=True)
+        assert lower.bounding_box()["y"] < previous.bounding_box()["y"]
     expect(a.get_by_role("button", name="Cancel", exact=True)).to_have_count(0)
     entries = field.locator(".bracket-robot")
     expect(entries).to_have_count(robots)
@@ -160,6 +169,9 @@ def check_playoffs(a, field, double):
     expect(field.locator(".podium")).to_be_visible()
     field.screenshot(path="test-results/podium.png")
     field.get_by_label("Display view").select_option("Elimination bracket")
+    expect(field.locator(".bracket")).to_be_visible()
+    expect(field.locator(".bracket .conditional-final")).to_have_count(0)
+    expect(field.locator(".bracket")).not_to_contain_text("N/A")
     field.screenshot(path="test-results/"+("double" if double else "single")+".png")
     field.get_by_label("Display view").select_option("Automatic")
     click("Finalize event")
