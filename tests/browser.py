@@ -175,6 +175,10 @@ def check_playoffs(a, field, double, names):
     expect(field.locator(".results .alliance-heading")).to_have_text(headings)
     for status in field.locator(".alliance-status").all():
         expect(status).to_have_css("color", "rgb(255, 255, 255)")
+        heading = status.locator("..").locator(".alliance-heading").bounding_box()
+        box = status.bounding_box()
+        for prop in ("x", "width", "height"):
+            assert abs(box[prop] - heading[prop]) < 1
     for card in field.locator(".elim-rank").all():
         expect(card).to_have_text(re.compile(r"^\S+$"))
         expect(card).to_have_css("justify-items", "center")
@@ -585,7 +589,8 @@ if __name__ == "__main__":
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     directory = tempfile.TemporaryDirectory()
-    server = subprocess.Popen([sys.executable, "run_tournament_manager.py", "--port", str(port)],
+    launcher = [sys.argv[1]] if len(sys.argv) == 2 else [sys.executable, "run_tournament_manager.py"]
+    server = subprocess.Popen([*launcher, "--port", str(port)],
                               cwd=root, env=dict(os.environ, LOCALAPPDATA=directory.name))
     try:
         with sync_playwright() as p:

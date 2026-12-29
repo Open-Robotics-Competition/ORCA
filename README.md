@@ -74,6 +74,16 @@ Use Export event between matches for a versioned JSON copy. Import creates a sep
 
 The practice session survives browser refreshes and closed tabs. It is held in memory and ends on server shutdown. Practice never changes event standings. Solo is deferred to a separate project.
 
+## Build the Windows app
+
+After installing the development dependencies below, run `.\build_app.ps1` from ORCA_Gen2. It checks TypeScript, rebuilds the web client and packages the server with PyInstaller. The default output is `..\release\TournamentManager\TournamentManager.exe`. Distribute the entire TournamentManager folder together. Event databases stay outside the release.
+
+Run `.\TournamentManager.exe` from the release folder, optionally with `--lan` or `--port 8080`. Open the links printed in the console. The target computer does not need Python or Node.js.
+
+The script refuses to overwrite a release. Use `.\build_app.ps1 -OutputDirectory ..\release-next` for another build. Use `-Python` to specify an interpreter other than `.venv\Scripts\python.exe`.
+
+To run the browser tests against the packaged server, use `.\.venv\Scripts\python.exe tests/browser.py ..\release\TournamentManager\TournamentManager.exe` from ORCA_Gen2.
+
 ## Fresh checkout and development
 
 Use Python 3.12 and Node.js 24 with npm. Internet is needed for initial dependency installation only.
