@@ -33,10 +33,19 @@ Use the network URL printed by the launcher with /field or /control. Remote cont
 
 1. From Home choose **Create event** or **Create test event**. Each event has a local unique key. The optional Event ID is reserved for future remote synchronization. The date defaults to today on the control device.
 2. Enter a robot as SPACE-1, a team name of up to 30 characters and a robot name of up to 15. Each Team ID uses one to five uppercase ASCII letters or digits, a hyphen and one digit. Multiple robots can share the team portion and team name. Paste a roster as three tab-separated columns without headers. The roster order breaks ranking ties after normalized RP and total score.
-3. Update inspection status per robot. Pending, Passed, Failed and Reinspection appear live on control displays and the field team list. Inspection is advisory. Generated test robots start as Passed.
+3. Update inspection status per robot. Pending, Passed, Failed and Reinspection appear live on control displays and the field team list. Only robots marked Passed enter a newly generated schedule. At least four must pass. Inspection changes clear any pending draft and leave finalized assignments intact. Generated test robots start as Passed.
 4. Generate a standard or round-robin schedule. Only aggregate statistics appear before finalization. Roster edits invalidate the draft. Finalization locks roster assignments and reveals the schedule. The field stays on the team list until then.
 5. Run a qualification, then review scores. **Post results** shows provisional rank changes. **Save result** commits the result and returns to the schedule. Editing a saved result opens review directly. Discard preserves the previous result. Test events support simulation of the current match or all unplayed qualifications.
 6. Close the event to return to Home on every control. Resume a saved event or archive it under Manage saved events. Archiving is reversible. Sidebar pinning is saved per browser. Each field tab can independently select available views in the upper left.
+
+## Alliance selection and playoffs
+
+1. Complete all qualifications, then open **Alliance selection**. Pick 2–8 alliances, with two eligible robots each. Robots need a counted qualification and a current pass. Robots from one team compete independently and may partner.
+2. The top unassigned robot captains the next alliance. **Accept** pairs the selected robot with that captain. **Decline** prevents further invitations but preserves captain eligibility. **Drop** removes a robot from consideration. Undo decisions in reverse order, or cancel selection to return to qualifications. Finalizing alliances makes the selections permanent.
+3. Compare single and double elimination in the live bracket preview. Choose a one-match final or the extended format. Single elimination offers best of three and, with at least four alliances, an optional third-place match. Otherwise semifinal losers share third place. In double elimination, a reset gives the upper bracket winner a second chance if the lower bracket winner takes F1. Byes advance automatically.
+4. **Start bracket** locks the format. Run any ready match. A tie creates a replay of that match alone. For example, SF1 becomes SF1-1 and the replay is SF1-2. Expand History to review previous scores. Edit the latest score until a dependent match has been played. Test events can simulate the remaining bracket.
+5. Automatic field tabs follow the tournament through selection, preview, matches and the podium. The view selector can keep an individual tab on the bracket or another available screen.
+6. **Event results** opens when all placements are known. **Finalize event** locks results until **Reopen event**. Publish results and Save results are placeholders. Local saves and **Export event** work independently and include playoff decisions, settings, scores and replays.
 
 ## Persistence and transfers
 

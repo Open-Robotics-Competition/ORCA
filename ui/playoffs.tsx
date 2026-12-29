@@ -1,0 +1,521 @@
+import { useState, useEffect } from "react";
+import type { Tournament, Send, Playoff, ElimMatch } from "./session";
+import { Bracket } from "./bracket";
+import "./playoffs.css";
+
+type Props = { e: Tournament; send: Send };
+export const selectionPage = "Alliance selection",
+  bracketPage = "Elimination bracket",
+  resultsPage = "Event results";
+export function phase(p: Playoff | null) {
+  return p?.podium
+    ? resultsPage
+    : p?.finalized
+      ? bracketPage
+      : p
+        ? selectionPage
+        : "Match schedule";
+}
+function robot(e: Tournament, n: number) {
+  return e.robots[n - 1];
+}
+function id(e: Tournament, n?: number | null) {
+  return n ? robot(e, n).id : "—";
+}
+function seeds(p: Playoff) {
+  return Array.from(
+    { length: p.count },
+    (_, i) => p.pairs[i] || [i === p.pairs.length ? p.captain : null, null],
+  );
+}
+function pool(e: Tournament) {
+  return e.rankings.filter(
+    (r) => r.matches_played && robot(e, r.number).status === "Passed",
+  );
+}
+function status(p: Playoff, n: number) {
+  const pair = p.pairs.findIndex((pair) => pair.includes(n));
+  return pair >= 0
+    ? "A" + (pair + 1)
+    : n === p.captain
+      ? "Captain"
+      : p.dropped.includes(n)
+        ? "Dropped"
+        : p.declined.includes(n)
+          ? "Declined"
+          : "";
+}
+
+export function Selection({ e, send }: Props) {
+  const p = e.playoff,
+    ranked = pool(e),
+    limit = Math.min(8, Math.floor(ranked.length / 2));
+  if (!p)
+    return (
+      <div className="sheet">
+        <h2>{ranked.length} eligible robots</h2>
+        <p>
+          Only qualification participants who passed inspection can join an
+          alliance. The highest ranked available robot captains each pair.
+          Declining an invitation preserves captain eligibility.
+        </p>
+        {limit < 2 ? (
+          <p>
+            Four eligible robots are required. Check inspection on the roster.
+          </p>
+        ) : (
+          <form
+            className="robot-form"
+            onSubmit={(ev) => {
+              ev.preventDefault();
+              send("select_alliances", {
+                count: Number(new FormData(ev.currentTarget).get("count")),
+              });
+            }}
+          >
+            <label>
+              Alliances
+              <select defaultValue={limit} name="count">
+                {Array.from({ length: limit - 1 }, (_, i) => (
+                  <option key={i}>{i + 2}</option>
+                ))}
+              </select>
+            </label>
+            <button className="go">Begin selection</button>
+          </form>
+        )}
+      </div>
+    );
+  return (
+    <>
+      <div className="strip">
+        <b>
+          {p.finalized
+            ? "Alliances finalized"
+            : p.full
+              ? "Ready to finalize"
+              : p.captain
+                ? "Selecting for A" +
+                  (p.pairs.length + 1) +
+                  " · " +
+                  id(e, p.captain)
+                : "No remaining captain"}
+        </b>
+        {!p.finalized && (
+          <>
+            <button
+              onClick={() =>
+                confirm("Clear all picks and return to qualifications?") &&
+                send("cancel_selection")
+              }
+            >
+              Cancel selection
+            </button>
+            <button disabled={!p.undo} onClick={() => send("undo")}>
+              Undo
+            </button>
+            <button
+              disabled={!p.full}
+              className="go"
+              onClick={() =>
+                confirm(
+                  "Finalize alliances? Selection and qualification scores will be locked.",
+                ) && send("finalize_alliances")
+              }
+            >
+              Finalize alliances
+            </button>
+          </>
+        )}
+      </div>
+      {!p.full && !p.available.length && (
+        <p>
+          No eligible partner remains. Undo a decision or cancel selection to
+          choose fewer alliances.
+        </p>
+      )}
+      <div className="draft-grid">
+        <div className="seed-list">
+          {seeds(p).map(([a, b], i) => (
+            <div key={i} className={a && !b ? "picking" : ""}>
+              <b>A{i + 1}</b>
+              <span>{id(e, a)}</span>
+              <span>{id(e, b)}</span>
+            </div>
+          ))}
+        </div>
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Team ID</th>
+                <th>Selection</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {ranked.map(({ rank, number: n }) => {
+                const state = status(p, n);
+                return (
+                  <tr key={n}>
+                    <td>{rank}</td>
+                    <td>
+                      {id(e, n)}
+                      <div className="sub">{robot(e, n).name}</div>
+                    </td>
+                    <td>
+                      {state || (
+                        <>
+                          <button
+                            className="accept"
+                            onClick={() => send("accept", { robot: n })}
+                            disabled={!p.available.includes(n)}
+                          >
+                            Accept
+                          </button>{" "}
+                          <button
+                            disabled={!p.available.includes(n)}
+                            onClick={() => send("decline", { robot: n })}
+                          >
+                            Decline
+                          </button>
+                        </>
+                      )}
+                    </td>
+                    <td>
+                      {!p.full &&
+                        (!state ||
+                          state === "Captain" ||
+                          state === "Declined") && (
+                          <button
+                            className="drop"
+                            onClick={() =>
+                              confirm(
+                                "Drop " + id(e, n) + " from selection?",
+                              ) && send("drop", { robot: n })
+                            }
+                          >
+                            Drop
+                          </button>
+                        )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function sideText(e: Tournament, m: ElimMatch, side: "red" | "blue") {
+  const n = m[side];
+  if (n === 0) return "Bye";
+  if (!n) return "TBD";
+  return (
+    <>
+      A{n}
+      <div>{e.playoff!.pairs[n - 1].map((i) => id(e, i)).join(" / ")}</div>
+    </>
+  );
+}
+export function BracketControl({ e, send }: Props) {
+  const p = e.playoff!;
+  const config = (change: Partial<Playoff>) =>
+    send("configure", {
+      kind: p.kind,
+      extended: p.extended,
+      bronze: p.bronze,
+      ...change,
+    });
+  if (!p.started)
+    return (
+      <>
+        <div className="sheet">
+          <div className="robot-form">
+            <label>
+              Format
+              <select
+                value={p.kind}
+                onChange={(ev) =>
+                  config({ kind: ev.target.value as Playoff["kind"] })
+                }
+              >
+                <option value="single">Single elimination</option>
+                <option value="double">Double elimination</option>
+              </select>
+            </label>
+            <label>
+              Final
+              <select
+                value={Number(p.extended)}
+                onChange={(ev) => config({ extended: ev.target.value === "1" })}
+              >
+                <option value="0">Best of 1</option>
+                <option value="1">
+                  {p.kind === "single" ? "Best of 3" : "Bracket reset"}
+                </option>
+              </select>
+            </label>
+            {p.kind === "single" && p.count >= 4 && (
+              <label>
+                Third place
+                <select
+                  value={Number(p.bronze)}
+                  onChange={(ev) => config({ bronze: ev.target.value === "1" })}
+                >
+                  <option value="0">Shared</option>
+                  <option value="1">Play tiebreaker</option>
+                </select>
+              </label>
+            )}
+            <button
+              className="go"
+              onClick={() =>
+                confirm("Start this bracket and lock its settings?") &&
+                send("start_bracket")
+              }
+            >
+              Start bracket
+            </button>
+          </div>
+          <p>
+            Live preview · {p.count} alliances.{" "}
+            {p.extended && p.kind === "double"
+              ? "The lower bracket winner must win twice in the final. "
+              : ""}
+            Tied matches are replayed.
+          </p>
+        </div>
+        <Bracket e={e} />
+      </>
+    );
+  return (
+    <>
+      <div className="strip">
+        <b>
+          {p.kind === "double" ? "Double" : "Single"} elimination ·{" "}
+          {p.rows.filter((x) => x.history.length && !x.replay).length} decided
+        </b>
+        {p.podium && (
+          <span>{p.locked ? "Event finalized" : "Placements ready"}</span>
+        )}
+        {e.test && !p.podium && (
+          <button
+            onClick={() =>
+              confirm("Simulate all remaining elimination matches?") &&
+              send("simulate_bracket")
+            }
+          >
+            Simulate remaining matches
+          </button>
+        )}
+      </div>
+      <div className="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Match</th>
+              <th>Red alliance</th>
+              <th>Blue alliance</th>
+              <th>Score</th>
+              <th />
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {p.rows.map((m) => {
+              const last = m.history.at(-1);
+              return (
+                <tr
+                  key={m.key}
+                  className={
+                    last
+                      ? m.replay
+                        ? "draw"
+                        : last.red > last.blue
+                          ? "redWin"
+                          : "blueWin"
+                      : ""
+                  }
+                >
+                  <td>
+                    {m.label}
+                    {m.replay && <div>Replay required</div>}
+                  </td>
+                  <td>{sideText(e, m, "red")}</td>
+                  <td>{sideText(e, m, "blue")}</td>
+                  <td>
+                    {last
+                      ? last.red + "–" + last.blue
+                      : m.skipped
+                        ? "Not needed"
+                        : m.bye
+                          ? "Bye"
+                          : "—"}
+                    {m.history.length > 1 && (
+                      <details>
+                        <summary>History</summary>
+                        {m.history.map((h) => (
+                          <div key={h.label}>
+                            {h.label} · {h.red}–{h.blue}
+                          </div>
+                        ))}
+                      </details>
+                    )}
+                  </td>
+                  <td>
+                    <button
+                      disabled={!m.ready || p.locked}
+                      onClick={() => send("run", { number: m.key })}
+                    >
+                      {m.replay ? "Run " + m.next : "Run"}
+                    </button>
+                  </td>
+                  <td>
+                    <button
+                      disabled={!m.editable}
+                      onClick={() => send("correct", { number: m.key })}
+                    >
+                      Edit
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <details className="tree">
+        <summary>View bracket</summary>
+        <Bracket e={e} />
+      </details>
+    </>
+  );
+}
+
+function place(e: Tournament, index: number) {
+  const p = e.playoff!;
+  return p.podium![index].map((seed) => (
+    <div key={seed} className="placed">
+      <b>Alliance {seed}</b>
+      {p.pairs[seed - 1].map((n) => {
+        const r = robot(e, n);
+        return (
+          <div key={n}>
+            {r.id}
+            <small>{r.team}</small>
+            <small>{r.name}</small>
+          </div>
+        );
+      })}
+    </div>
+  ));
+}
+const titles = ["1st place", "2nd place", "3rd place"];
+export function Results({ e, send }: Props) {
+  const p = e.playoff!;
+  return (
+    <>
+      <div className="strip">
+        <b>{p.locked ? "Finalized" : "Review placements"}</b>
+        <button disabled title="Coming in a future release">
+          Publish results
+        </button>
+        <button disabled title="Coming in a future release">
+          Save results
+        </button>
+        <button
+          className="go"
+          onClick={() =>
+            confirm(
+              p.locked
+                ? "Reopen for score corrections?"
+                : "Finalize and lock event results?",
+            ) && send(p.locked ? "reopen" : "lock")
+          }
+        >
+          {p.locked ? "Reopen event" : "Finalize event"}
+        </button>
+      </div>
+      <div className="placements">
+        {titles.map(
+          (title, i) =>
+            p.podium![i].length > 0 && (
+              <div key={title} className="sheet">
+                <h2>{title}</h2>
+                {place(e, i)}
+              </div>
+            ),
+        )}
+      </div>
+    </>
+  );
+}
+function SelectionBoard({ e }: { e: Tournament }) {
+  const p = e.playoff!,
+    ranked = pool(e);
+  const [page, set] = useState(0);
+  const pages = Math.ceil(ranked.length / 20);
+  useEffect(() => {
+    if (pages > 1) {
+      const timer = setInterval(() => set((x) => (x + 1) % pages), 6500);
+      return () => clearInterval(timer);
+    }
+  }, [pages]);
+  return (
+    <div className="draft-board">
+      <div>
+        <h2>ALLIANCES</h2>
+        {seeds(p).map(([a, b], i) => (
+          <div key={i} className={a && !b ? "picking" : ""}>
+            ALLIANCE {i + 1}
+            <div>
+              {id(e, a)}
+              <br />
+              {id(e, b)}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div>
+        <h2>TEAMS</h2>
+        {ranked.slice(page * 20, page * 20 + 20).map((r) => (
+          <div key={r.number} className={status(p, r.number) ? "taken" : ""}>
+            {r.rank}　{id(e, r.number)}
+          </div>
+        ))}
+      </div>
+      <img src={"/" + e.game.toLowerCase() + "_logo.png"} alt={e.game} />
+    </div>
+  );
+}
+export function PlayoffBoard({ e, view }: { e: Tournament; view: string }) {
+  if (view === selectionPage) return <SelectionBoard e={e} />;
+  if (view === bracketPage) return <Bracket e={e} />;
+  return (
+    <div className="podium">
+      {[1, 0, 2].map((i) => (
+        <div key={i}>
+          {e.playoff!.podium![i].length > 0 && (
+            <>
+              <h2>{titles[i]}</h2>
+              {place(e, i)}
+              <div className="plinth">
+                {i === 0 && (
+                  <img
+                    alt={e.game}
+                    src={"/" + e.game.toLowerCase() + "_logo.png"}
+                  />
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}

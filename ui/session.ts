@@ -37,11 +37,45 @@ export type EventInfo = {
   game: string;
   test: boolean;
 };
+export type ElimMatch = {
+  key: string;
+  label: string;
+  next: string;
+  sources: (string | number)[];
+  red: number | null;
+  blue: number | null;
+  ready: boolean;
+  editable: boolean;
+  skipped: boolean;
+  bye: boolean;
+  replay: boolean;
+  history: { label: string; red: number; blue: number }[];
+  series: number[] | null;
+};
+export type Playoff = {
+  count: number;
+  pairs: number[][];
+  captain: number | null;
+  available: number[];
+  declined: number[];
+  dropped: number[];
+  full: boolean;
+  undo: boolean;
+  finalized: boolean;
+  started: boolean;
+  locked: boolean;
+  kind: "single" | "double";
+  extended: boolean;
+  bronze: boolean;
+  rows: ElimMatch[];
+  podium: number[][] | null;
+};
 export type Tournament = EventInfo & {
   location: string;
   description: string;
   eventId: string;
   robots: Robot[];
+  playoff: Playoff | null;
   schedule: MatchRow[];
   rankings: Rank[];
   metrics: null | {
@@ -59,7 +93,8 @@ export type Tournament = EventInfo & {
 export type State = {
   saved: (EventInfo & { archived: boolean })[];
   event: Tournament | null;
-  number: number | null;
+  number: number | string | null;
+  elim?: { label: string; red: number; blue: number; series: number[] | null };
   editing: boolean;
   busy: boolean;
   lineup: Record<string, Entry[]>;

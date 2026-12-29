@@ -26,6 +26,67 @@ def check_scrolling_rows(rows):
     expect(rows.first).to_have_css("background-color", shade)
 
 
+def check_playoffs(a, field, double):
+    def click(name):
+        a.get_by_role("button",name=name,exact=True).first.click()
+
+    field.set_viewport_size({"width": 960, "height": 540})
+    click("Alliance selection")
+    click("Begin selection")
+    expect(field.locator(".draft-board")).to_be_visible()
+    click("Decline")
+    expect(a.get_by_text("Declined",exact=True)).to_be_visible()
+    click("Undo")
+    expect(a.get_by_text("Declined",exact=True)).to_have_count(0)
+    click("Decline")
+    expect(a.get_by_text("Declined",exact=True)).to_be_visible()
+    for i in range(8):
+        click("Accept")
+        if i<7:
+            expect(a.get_by_text(f"Selecting for A{i+2}",exact=False)).to_be_visible()
+        if i==2:
+            field.screenshot(path="test-results/alliances.png")
+            a.screenshot(path="test-results/selection.png")
+    click("Finalize alliances")
+    expect(field.locator(".bracket")).to_be_visible()
+    if double:
+        a.get_by_label("Format").select_option("double")
+        expect(field.locator("svg")).to_contain_text("M13")
+    else:
+        a.get_by_label("Third place").select_option("1")
+        expect(field.locator("svg")).to_contain_text("P3")
+    a.screenshot(path="test-results/config.png")
+    click("Start bracket")
+    expect(field.locator(".bracket")).to_contain_text("ELIMINATION BRACKET")
+    key = "M1" if double else "QF1"
+    click("Run")
+    expect(field.locator(".match-id")).to_have_text(key)
+    expect(field.locator(".identity .elim-tag")).to_have_count(4)
+    expect(field.locator(".record,.badges")).to_have_count(0)
+    field.screenshot(path="test-results/elim-preview.png")
+    click("Start match")
+    click("End match")
+    click("Post results")
+    expect(field.locator(".winner")).to_have_text("REPLAY REQUIRED")
+    expect(field.locator(".match-id")).to_have_text(key+"-1")
+    field.screenshot(path="test-results/replay.png")
+    click("Save result")
+    click("Run "+key+"-2")
+    expect(field.locator(".match-id")).to_have_text(key+"-2")
+    click("Simulate current match")
+    click("Save result")
+    click("Simulate remaining matches")
+    expect(field.locator(".podium")).to_be_visible()
+    field.screenshot(path="test-results/podium.png")
+    field.get_by_label("Display view").select_option("Elimination bracket")
+    field.screenshot(path="test-results/"+("double" if double else "single")+".png")
+    field.get_by_label("Display view").select_option("Automatic")
+    click("Finalize event")
+    expect(a.get_by_text("Reopen event")).to_be_visible()
+    click("Reopen event")
+    expect(a.get_by_text("Finalize event")).to_be_visible()
+
+
 def check(url, browser):
     a, b, field = [browser.new_page(viewport={"width": 1280, "height": 800}) for _ in range(3)]
     errors = []
@@ -256,10 +317,12 @@ def check(url, browser):
     expect(a.locator("tbody tr")).to_have_count(16)
     with a.expect_download() as download:
         a.get_by_text("Export event").click()
+    check_playoffs(a,field,False)
     a.get_by_text("Close event",exact=True).click()
     a.get_by_text("Import event",exact=True).click()
     a.locator("input[accept='.json']").set_input_files(download.value.path())
     expect(a.get_by_text("Qualifications complete")).to_be_visible()
+    check_playoffs(a,field,True)
     a.get_by_text("Close event",exact=True).click()
     a.get_by_text("Manage saved events",exact=True).click()
     a.get_by_text("Archive",exact=True).first.click()

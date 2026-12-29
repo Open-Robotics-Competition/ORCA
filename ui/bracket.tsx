@@ -1,0 +1,208 @@
+import type { Tournament, ElimMatch, Playoff } from "./session";
+type Point = [number, number];
+
+// Column and row positions in the upper and lower brackets.
+const double8: Point[] = [
+  [0, 135],
+  [0, 240],
+  [0, 345],
+  [0, 450],
+  [0, 700],
+  [0, 920],
+  [1, 187],
+  [1, 397],
+  [1, 700],
+  [1, 920],
+  [2, 810],
+  [2, 292],
+  [3, 810],
+];
+const double4: Point[] = [
+  [0, 200],
+  [0, 440],
+  [0, 800],
+  [1, 320],
+  [1, 800],
+];
+function layout(p: Playoff, m: ElimMatch): Point {
+  const n = Number(m.key.slice(-1)),
+    large = p.count > 4;
+  if (m.key.startsWith("M"))
+    return (large ? double8 : p.count > 2 ? double4 : [[0, 540] as Point])[
+      Number(m.key.slice(1)) - 1
+    ];
+  if (m.key.startsWith("QF")) return [0, 210 + 225 * (n - 1)];
+  if (m.key.startsWith("SF")) return [large ? 1 : 0, n === 1 ? 322 : 772];
+  if (m.key === "P3") return [large ? 1 : 0, 970];
+  return [
+    p.kind === "double"
+      ? large
+        ? 4
+        : p.count > 2
+          ? 2
+          : 1
+      : large
+        ? 2
+        : p.count > 2
+          ? 1
+          : 0,
+    540 + (n - 1) * (large && p.kind === "double" ? 115 : 158),
+  ];
+}
+function slot(n: number | null, ref: number | string) {
+  if (n === 0) return "BYE";
+  if (n) return "ALLIANCE " + n;
+  return (
+    (String(ref)[0] === "W" ? "Winner of " : "Loser of ") + String(ref).slice(1)
+  );
+}
+export function Bracket({ e }: { e: Tournament }) {
+  const p = e.playoff!,
+    compact = p.kind === "double" && p.count > 4;
+  const positions = p.rows.map((m) => layout(p, m));
+  const cols = 1 + Math.max(...positions.map(([x]) => x));
+  const step = 1400 / cols,
+    w = Math.min(480, step - 34),
+    h = compact ? 84 : 134;
+  const coords = positions.map(([x, y]) => [step * (x + 0.5) + 10, y]);
+  const size = compact ? 16 : 25;
+  return (
+    <svg
+      className="bracket"
+      viewBox="0 0 1920 1080"
+      role="img"
+      aria-label="Elimination bracket"
+    >
+      <text x="30" y="57" fontSize="53">
+        {p.started ? "ELIMINATION BRACKET" : "BRACKET PREVIEW"}
+      </text>
+      <text x="1660" y="52" fontSize="36" fill="#ffcc00" textAnchor="middle">
+        ALLIANCES
+      </text>
+      <image
+        x={coords.at(-1)![0] - 180}
+        y="82"
+        width="360"
+        height="365"
+        href={"/" + e.game.toLowerCase() + "_logo.png"}
+      />
+      {p.pairs.map((pair, i) => (
+        <g
+          key={i}
+          transform={"translate(1460 " + (132 + i * 118) + ")"}
+          fontSize="26"
+        >
+          <text fill="#ffcc00" y="9">
+            A{i + 1}
+          </text>
+          {pair.map((n, j) => (
+            <text key={n} x="85" y={j * 34 - 8}>
+              {e.robots[n - 1].id}
+            </text>
+          ))}
+        </g>
+      ))}
+      {p.rows.map((m, i) => {
+        const [x, y] = coords[i];
+        if (m.key === "P3") return null;
+        if (m.key === "F2" || m.key === "F3")
+          return (
+            <path
+              key={i}
+              stroke="#68717a"
+              strokeWidth="5"
+              d={"M" + x + " " + coords[i - 1][1] + "V" + y}
+            />
+          );
+        return m.sources.map((ref, j) => {
+          if (typeof ref !== "string" || ref.startsWith("L")) return null;
+          const [a, b] =
+            coords[p.rows.findIndex((r) => r.key === ref.slice(1))];
+          return (
+            <line
+              key={j}
+              x1={a + w / 2 - 2}
+              y1={b}
+              x2={x - w / 2 + 2}
+              y2={y}
+              stroke="#68717a"
+              strokeWidth="5"
+            />
+          );
+        });
+      })}
+      {p.rows.map((m, i) => {
+        const [x, y] = coords[i],
+          last = m.history.at(-1);
+        const background = last
+          ? m.replay
+            ? "#66532b"
+            : last.red > last.blue
+              ? "#5b2324"
+              : "#1d2959"
+          : "#464a50";
+        const score = last
+          ? last.red + "–" + last.blue
+          : m.skipped
+            ? "N/A"
+            : m.bye
+              ? "BYE"
+              : "–";
+        return (
+          <g
+            key={m.key}
+            transform={"translate(" + x + " " + y + ")"}
+            textAnchor="middle"
+            opacity={m.skipped || m.bye ? 0.55 : 1}
+          >
+            <rect
+              x={-w / 2}
+              y={-h / 2}
+              width={w}
+              height={h}
+              rx={h * 0.15}
+              fill={background}
+            />
+            <text
+              x={-w * 0.39}
+              y={size * 0.34}
+              fontSize={Math.min(size * 1.18, (w * 0.31) / m.label.length)}
+            >
+              {m.label}
+            </text>
+            {[m.red, m.blue].map((n, j) => {
+              const label = slot(n, m.sources[j]);
+              return (
+                <g key={j}>
+                  {!last && (
+                    <rect
+                      x={-w * 0.28}
+                      y={j ? 0 : -h / 2}
+                      width={w * 0.55}
+                      height={h / 2}
+                      fill={j ? "#1c20a4" : "#a51b1b"}
+                    />
+                  )}
+                  <text
+                    x={last ? -w * 0.035 : 0}
+                    y={(j ? 1 : -1) * h * (last ? 0.145 : 0.25) + size * 0.3}
+                    fontSize={Math.min(size, (w * 0.87) / label.length)}
+                  >
+                    {label}
+                  </text>
+                </g>
+              );
+            })}
+            <text
+              x={last ? w * 0.355 : w * 0.385}
+              y={size * 0.34}
+              fontSize={Math.min(size * 1.14, (w * 0.37) / score.length)}
+            >
+              {score}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}

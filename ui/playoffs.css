@@ -1,0 +1,211 @@
+.draft-grid {
+  display: grid;
+  grid-template-columns: minmax(250px, 34%) minmax(0, 1fr);
+  gap: 20px;
+}
+.seed-list > div {
+  display: grid;
+  grid-template-columns: 20% 40% 40%;
+  background: #23282f;
+  padding: 18px 12px;
+  border-radius: 8px;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.seed-list b,
+.picking,
+.placed b,
+.placements h2,
+.podium h2 {
+  color: var(--gold);
+}
+.seed-list .picking {
+  background: #393326;
+  box-shadow: inset 4px 0 var(--gold);
+}
+.draft-grid .sub {
+  color: #c5cfde;
+  font-size: 0.88em;
+}
+.draft-grid .scroll .accept:enabled {
+  background: #23674f;
+}
+.draft-grid .scroll .drop:enabled {
+  background: #87323c;
+}
+.tree summary,
+.scroll summary {
+  cursor: pointer;
+  padding: 10px 0;
+}
+.placements {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.placed {
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+}
+.placed > div {
+  margin-top: 0.35em;
+}
+.placed small {
+  display: block;
+  font-size: 0.75em;
+  color: #d3deeb;
+}
+.placements .placed {
+  font-size: 21px;
+  margin-top: 20px;
+}
+@media (max-width: 870px) {
+  .draft-grid,
+  .placements {
+    grid-template-columns: 1fr;
+  }
+  .seed-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 4px;
+  }
+  .draft-grid .scroll {
+    max-height: 50vh;
+  }
+}
+.bracket {
+  display: block;
+  background: #121419;
+  width: 100%;
+  fill: white;
+  font-family: Field;
+}
+.audience .bracket {
+  height: 100%;
+}
+.workspace .bracket {
+  max-height: 58dvh;
+  border-radius: 14px;
+}
+.draft-board,
+.podium {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  font: min(2.7dvh, 1.9vw) Field;
+  line-height: 1.2;
+}
+.draft-board {
+  grid-template-columns: 40% 29% 31%;
+  padding: 3dvh 2vw;
+}
+.draft-board h2,
+.podium h2 {
+  text-align: center;
+  margin: 0;
+  height: 8dvh;
+  font: min(5dvh, 3.2vw) Field;
+  text-transform: uppercase;
+}
+.draft-board > div:first-child {
+  border-right: 2px solid #464a50;
+  padding-right: 3vw;
+}
+.draft-board > div:first-child > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 10.4dvh;
+}
+.draft-board > div:nth-child(2) > div {
+  padding-left: 4vw;
+  height: 4.16dvh;
+}
+.draft-board .taken {
+  text-decoration: line-through #ed5353 0.11em;
+  color: #d3d7df;
+}
+.draft-board img {
+  width: 100%;
+  align-self: center;
+}
+.podium {
+  grid-template-columns: repeat(3, 1fr);
+  padding: 3dvh 5vw 8dvh;
+  text-align: center;
+  font-size: min(2.8dvh, 1.65vw);
+}
+.podium > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.podium h2 {
+  margin-bottom: auto;
+}
+.podium .placed {
+  margin: 0 auto 1.6dvh;
+  max-width: 28vw;
+}
+.podium .placed b {
+  text-transform: uppercase;
+  font-size: 0.85em;
+}
+.plinth {
+  background: #3c4045;
+  height: 34dvh;
+  width: 21vw;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
+}
+.podium > div:nth-child(2) .plinth {
+  height: 49dvh;
+}
+.podium > div:last-child .plinth {
+  height: 24dvh;
+}
+.podium > div:last-child:has(.placed + .placed) {
+  font-size: min(2.42dvh, 1.52vw);
+}
+.workspace .robot-form button.go {
+  background: #42d3a4;
+}
+.plinth img {
+  width: min(27vw, 48dvh);
+}
+.elim-tag {
+  font-size: min(3dvh, 1.85vw);
+  color: white;
+  white-space: nowrap;
+}
+.identity .elim-tag {
+  font-size: min(3.3dvh, 1.8vw);
+  text-align: right;
+}
+.rank-change.elim-rank {
+  grid-template-columns: 66% 34%;
+}
+
+.results .winner.replay {
+  font-size: min(7.5dvh, 4.8vw);
+}
+
+.elim-live,
+.elim-series {
+  position: absolute;
+  left: var(--center, 50%);
+  top: 78%;
+  transform: translateX(-50%);
+  font: min(3.7dvh, 2vw) Field;
+  white-space: nowrap;
+}
+.elim-series {
+  top: 15%;
+  font-size: min(4dvh, 2.4vw);
+  background: #121419;
+  border-radius: 1dvh;
+  padding: 0.6dvh 1vw;
+}

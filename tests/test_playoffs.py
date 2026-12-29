@@ -1,4 +1,6 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from copy import deepcopy
 
 from events import backup, restore
@@ -92,6 +94,60 @@ class PlayoffTests(unittest.TestCase):
         self.assertEqual(restore(backup(self.t.event))["playoff"],self.t.event["playoff"])
         self.send("reopen")
         self.assertFalse(self.info()["locked"])
+
+    def test_resume_elimination(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "restart.db"
+            self.start(4)
+            self.send("run",number="SF1")
+            self.send("adjust",side="red",key="goal",value=1)
+            self.send("start")
+            original = self.t
+            saved = Tournament(path)
+            saved.store.save(original.event)
+            saved.store.db.close()
+            self.t = Tournament(path)
+            try:
+                self.assertEqual(self.t.match.stage,"calculating")
+                self.assertEqual(self.t.snapshot(0,True)["elim"]["label"],"SF1")
+                self.send("save")
+                self.assertEqual(self.info()["rows"][0]["history"][0]["red"],3)
+            finally:
+                self.t.store.db.close()
+                self.t = original
+
+    def test_correction_across_bye(self):
+        self.start(5,True)
+        for key in ["M2","M7","M8","M9","M11"]:
+            self.send("run",number=key)
+            self.send("adjust",side="red",key="goal",value=1)
+            self.send("start")
+            self.t.advance(2)
+            self.send("end")
+            self.send("save")
+        # M7 feeds M11 through the automatic M10 bye.
+        with self.assertRaises(ValueError):
+            self.send("correct",number="M7")
+        self.send("correct",number="M11")
+        self.send("set",side="blue",key="goal",value=2)
+        self.send("save")
+        self.assertEqual(self.info()["rows"][12]["red"],4)
+
+    def test_inspection_and_lock(self):
+        self.send("inspect",id="TEAMA-1",status="Reinspection")
+        with self.assertRaises(ValueError):
+            self.send("select_alliances",count=8)
+        self.send("select_alliances",count=7)
+        self.assertNotIn(1,self.info()["available"])
+        self.assertNotEqual(1,self.info()["captain"])
+        self.send("cancel_selection")
+        self.start(3)
+        self.send("simulate_bracket")
+        self.send("lock")
+        for action in ["simulate_bracket","remaining","details","configure","inspect"]:
+            with self.assertRaises(ValueError):
+                self.send(action)
+        self.assertEqual(len(self.info()["podium"][2]),1)
 
     def test_final_split(self):
         self.start(2)

@@ -1,3 +1,10 @@
+import {
+  PlayoffBoard,
+  phase,
+  selectionPage,
+  bracketPage,
+  resultsPage,
+} from "./playoffs";
 import { Workspace } from "./events";
 import { Board } from "./board";
 import { useState } from "react";
@@ -51,10 +58,17 @@ function Alliance({ s, side, send }: { s: State; side: string; send: Send }) {
       <header>
         <div>
           <b>{s.lineup[side].map((r) => r.id).join("  /  ")}</b>
-          <Indicators s={s} side={side} />
+          {s.elim ? (
+            <div>
+              Alliance {seed(s, side)}
+              {series(s)}
+            </div>
+          ) : (
+            <Indicators s={s} side={side} />
+          )}
         </div>
         <div className="total">
-          {score.total} <small>{score.rp} RP</small>
+          {score.total} {!s.elim && <small>{score.rp} RP</small>}
         </div>
       </header>
       <fieldset disabled={["countdown", "results"].includes(s.stage)}>
@@ -122,7 +136,14 @@ function Alliance({ s, side, send }: { s: State; side: string; send: Send }) {
   );
 }
 
+function seed(s: State, side: string) {
+  return s.elim?.[side === "red" ? "red" : "blue"];
+}
+function series(s: State) {
+  return s.elim?.series ? " · " + s.elim.series.join("–") : "";
+}
 function Indicators({ s, side }: { s: State; side: string }) {
+  if (s.elim) return null;
   return (
     <div className="badges">
       {s.scores![side].indicators.map(([label, on]) => (
@@ -141,7 +162,7 @@ function Control({ s, timer, send }: { s: State; timer: string; send: Send }) {
   if (stage === "idle")
     return (
       <Workspace
-        key={s.event?.uid || "library"}
+        key={s.event ? s.event.uid + phase(s.event.playoff) : "library"}
         s={s}
         send={send}
         practice={
@@ -175,8 +196,14 @@ function Control({ s, timer, send }: { s: State; timer: string; send: Send }) {
           <b>
             {s.game}
             <small>
-              {s.number ? (s.editing ? "EDIT" : "QUALIFICATION") : "TEST MATCH"}{" "}
-              · Q{s.number || 1}
+              {s.number
+                ? s.editing
+                  ? "EDIT"
+                  : s.elim
+                    ? "ELIMINATION"
+                    : "QUALIFICATION"
+                : "TEST MATCH"}{" "}
+              · {s.elim?.label || "Q" + (s.number || 1)}
             </small>
           </b>
         </div>
@@ -318,8 +345,16 @@ function Winner({ s }: { s: State }) {
   const winner =
     red.total === blue.total ? "tie" : red.total > blue.total ? "red" : "blue";
   return (
-    <div className={"winner " + winner}>
-      {winner === "tie" ? "TIE!" : winner.toUpperCase() + " WINS!"}
+    <div
+      className={
+        "winner " + winner + (s.elim && winner === "tie" ? " replay" : "")
+      }
+    >
+      {winner === "tie"
+        ? s.elim
+          ? "REPLAY REQUIRED"
+          : "TIE!"
+        : winner.toUpperCase() + " WINS!"}
     </div>
   );
 }
@@ -328,10 +363,12 @@ function TeamCard({
   robot,
   event,
   showStandings,
+  alliance,
 }: {
   robot: Entry;
   event: Tournament | null;
   showStandings: boolean;
+  alliance?: string;
 }) {
   const record = event?.rankings.find(
     (row) => event.robots[row.number - 1].id === robot.id,
@@ -340,6 +377,7 @@ function TeamCard({
     <div className="identity">
       <div>
         {robot.id}
+        {alliance && <div className="elim-tag">{alliance}</div>}
         {showStandings && (
           <>
             <div className="record">
@@ -364,7 +402,12 @@ function Audience({ s, timer }: { s: State; timer: string }) {
   if (e) choices.push("Team list");
   if (e?.schedule.length)
     choices.push("Schedule & rankings", "Schedule", "Rankings");
+  if (e?.playoff) choices.push(selectionPage);
+  if (e?.playoff?.finalized) choices.push(bracketPage);
+  if (e?.playoff?.podium) choices.push(resultsPage);
   const selected = choices.includes(view) ? view : "Automatic";
+  const board =
+    selected === "Automatic" && e?.playoff ? phase(e.playoff) : selected;
   const stage =
     selected === "Match preview"
       ? "preview"
@@ -385,10 +428,14 @@ function Audience({ s, timer }: { s: State; timer: string }) {
         </select>
       </div>
       {stage === "idle" && e ? (
-        <Board
-          e={e}
-          view={selected === "Automatic" ? "Schedule & rankings" : selected}
-        />
+        [selectionPage, bracketPage, resultsPage].includes(board) ? (
+          <PlayoffBoard e={e} view={board} />
+        ) : (
+          <Board
+            e={e}
+            view={selected === "Automatic" ? "Schedule & rankings" : selected}
+          />
+        )
       ) : stage === "idle" ? (
         <div className="standby">
           {brand}
@@ -398,7 +445,9 @@ function Audience({ s, timer }: { s: State; timer: string }) {
         <div className="count">{timer}</div>
       ) : (
         <>
-          <div className="match-id">Q{s.number || 1}</div>
+          <div className="match-id">
+            {s.elim?.label || "Q" + (s.number || 1)}
+          </div>
           {sides.map((side) => (
             <section className={side} key={side}>
               <div className="teams">
@@ -408,26 +457,44 @@ function Audience({ s, timer }: { s: State; timer: string }) {
                       <TeamCard
                         robot={r}
                         event={s.number ? e : null}
-                        showStandings={stage === "preview"}
+                        showStandings={stage === "preview" && !s.elim}
+                        alliance={
+                          stage === "preview" && s.elim
+                            ? "A" + seed(s, side) + series(s)
+                            : undefined
+                        }
                       />
                     ) : stage === "results" ? (
-                      <div className="rank-change">
-                        <span>{r.id}</span>
-                        <span>{r.newRank}</span>
-                        <span>
-                          {r.rank === r.newRank
-                            ? "-"
-                            : r.rank > r.newRank
-                              ? "↑"
-                              : "↓"}
-                        </span>
-                      </div>
+                      s.elim ? (
+                        <div className="rank-change elim-rank">
+                          <span>{r.id}</span>
+                          <span>A{seed(s, side)}</span>
+                        </div>
+                      ) : (
+                        <div className="rank-change">
+                          <span>{r.id}</span>
+                          <span>{r.newRank}</span>
+                          <span>
+                            {r.rank === r.newRank
+                              ? "-"
+                              : r.rank > r.newRank
+                                ? "↑"
+                                : "↓"}
+                          </span>
+                        </div>
+                      )
                     ) : (
                       r.id
                     )}
                   </div>
                 ))}
               </div>
+              {s.elim && stage === "running" && (
+                <div className="elim-live">
+                  Alliance {seed(s, side)}
+                  {series(s)}
+                </div>
+              )}
               {s.scores && (stage === "results" || stage === "running") && (
                 <>
                   <strong
@@ -451,6 +518,9 @@ function Audience({ s, timer }: { s: State; timer: string }) {
           {stage === "running" && <div className="clock">{timer}</div>}
           {stage === "calculating" && (
             <div className="calculating-label">CALCULATING SCORES</div>
+          )}
+          {stage === "results" && s.elim?.series && (
+            <div className="elim-series">Series {s.elim.series.join("–")}</div>
           )}
           {stage === "results" ? <Winner s={s} /> : logo(s.game)}
         </>

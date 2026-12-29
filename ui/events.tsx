@@ -1,3 +1,12 @@
+import {
+  Selection,
+  BracketControl,
+  Results,
+  phase,
+  selectionPage,
+  bracketPage,
+  resultsPage,
+} from "./playoffs";
 import { useState, type ReactNode } from "react";
 import type { State, Send, Tournament, Robot, MatchRow } from "./session";
 
@@ -454,6 +463,7 @@ function Roster({ e, send, next }: EventProps & { next: () => void }) {
                     <td>{r.name}</td>
                     <td>
                       <select
+                        disabled={!!e.playoff}
                         aria-label={"Inspection " + r.id}
                         className={r.status}
                         value={r.status}
@@ -655,6 +665,7 @@ function Schedule({ e, send }: EventProps) {
       <div className="strip">
         <b>{left ? left + " remaining" : "Qualifications complete"}</b>
         <span>* Surrogate</span>
+        {!left && !e.playoff && <span>Continue to Alliance selection</span>}
         <button onClick={() => downloadSchedule(e)}>Export CSV</button>
         <button onClick={() => send("desktop")}>Desktop ZIP</button>
         {e.test && left > 0 && (
@@ -689,6 +700,7 @@ function Schedule({ e, send }: EventProps) {
                 <td>{m.result ? m.result.red + "–" + m.result.blue : "—"}</td>
                 <td>
                   <button
+                    disabled={!!e.playoff}
                     onClick={() => {
                       if (
                         !m.result ||
@@ -706,7 +718,7 @@ function Schedule({ e, send }: EventProps) {
                 </td>
                 <td>
                   <button
-                    disabled={!m.result?.editable}
+                    disabled={!!e.playoff || !m.result?.editable}
                     onClick={() => send("correct", { number: i + 1 })}
                   >
                     Edit
@@ -771,7 +783,7 @@ export function Workspace({
   const e = s.event;
   const [page, go] = useState(
     e?.schedule.length
-      ? "Match schedule"
+      ? phase(e.playoff)
       : e?.metrics
         ? "Generate schedule"
         : "Roster",
@@ -788,6 +800,11 @@ export function Workspace({
     ...(e.schedule.length
       ? ["Match schedule", "Rankings"]
       : ["Generate schedule"]),
+    ...(e.schedule.length && e.schedule.every((m) => m.result)
+      ? [selectionPage]
+      : []),
+    ...(e.playoff?.finalized ? [bracketPage] : []),
+    ...(e.playoff?.podium ? [resultsPage] : []),
     "Event details",
     "Standalone test match",
   ];
@@ -848,6 +865,9 @@ export function Workspace({
         {current !== "Standalone test match" && <h1>{current}</h1>}
         {s.busy && <p>Generating schedule…</p>}
         <fieldset disabled={s.busy}>
+          {current === selectionPage && <Selection e={e} send={send} />}
+          {current === bracketPage && <BracketControl e={e} send={send} />}
+          {current === resultsPage && <Results e={e} send={send} />}
           {current === "Roster" && (
             <Roster
               e={e}
@@ -859,7 +879,11 @@ export function Workspace({
               }
             />
           )}
-          {current === "Event details" && <Details e={e} send={send} />}
+          {current === "Event details" && (
+            <fieldset disabled={!!e.playoff}>
+              <Details e={e} send={send} />
+            </fieldset>
+          )}
           {current === "Generate schedule" && <Generate e={e} send={send} />}
           {current === "Match schedule" && <Schedule e={e} send={send} />}
           {current === "Rankings" && <Rankings e={e} />}
