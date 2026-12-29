@@ -367,7 +367,11 @@
   display: block;
 }
 .team-board h1 {
-  font-size: min(8dvh, 5vw);
+  padding: 0 12vw;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  line-height: 1;
   height: 17dvh;
 }
 .team-board img {
@@ -382,7 +386,7 @@
 }
 .roster-board .viewport > div > div > div {
   display: grid;
-  grid-template-columns: 31% minmax(0, 1fr);
+  grid-template-columns: 26% minmax(0, 1fr) 24%;
   align-content: center;
   align-items: center;
   text-align: left;
@@ -392,9 +396,25 @@
 }
 .roster-board b {
   grid-row: span 2;
-  color: var(--gold);
+  color: white;
   font-weight: 400;
-  font-size: min(3.7dvh, 2.45vw);
+  font-size: min(3.7dvh, 1.95vw);
+}
+.roster-board .inspection {
+  grid-area: 1 / 3 / 3 / 4;
+  text-align: right;
+  font-size: min(2.75dvh, 1.55vw);
+}
+.inspection small {
+  color: #c5cfde;
+  font-size: 0.7em;
+  text-transform: uppercase;
+}
+.inspection .Pending {
+  color: #c5cfde;
+}
+.roster-board .long-team {
+  font-size: min(2.6dvh, 1.45vw);
 }
 .roster-board span {
   overflow-wrap: anywhere;

@@ -49,7 +49,9 @@ class EventTests(unittest.TestCase):
     def test_event(self):
         self.setup_schedule()
         self.send("inspect", id="TEAMA-1", status="Failed")
-        self.assertNotIn("status",self.t.snapshot(0,False)["event"]["robots"][0])
+        robot = self.t.snapshot(0,False)["event"]["robots"][0]
+        self.assertEqual(robot["status"], "Failed")
+        self.assertEqual(set(robot), {"id", "team", "name", "status"})
         self.send("run", number=1)
         self.send("simulate")
         self.send("post")

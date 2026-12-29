@@ -145,7 +145,7 @@ class Tournament:
             # Never expose draft assignments or unpublished scores in event views.
             public = {k:e[k] for k in ("uid","game","name","test","date")}
             public["robots"] = robots if control else [
-                {k:r[k] for k in ("id","team","name")} for r in robots]
+                {k:r[k] for k in ("id","team","name","status")} for r in robots]
             public["schedule"] = [dict(red=r["red"], blue=r["blue"], surrogates=r["surrogates"],
                 result=dict(red=r["result"]["red"],blue=r["result"]["blue"],
                             editable=bool(r["result"]["scores"])) if r["result"] else None)

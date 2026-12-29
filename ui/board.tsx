@@ -36,7 +36,9 @@ export function Board({ e, view }: { e: Tournament; view: string }) {
     return (
       <div className="board team-board">
         {mark}
-        <h1>TOURNAMENT TEAMS</h1>
+        <h1 style={{ fontSize: `min(8dvh, 5vw, ${145 / e.name.length}vw)` }}>
+          {e.name}
+        </h1>
         <div className="roster-board">
           <WindowRows
             count={Math.ceil(e.robots.length / 2)}
@@ -45,8 +47,16 @@ export function Board({ e, view }: { e: Tournament; view: string }) {
                 {e.robots.slice(i * 2, i * 2 + 2).map((r) => (
                   <div key={r.id}>
                     <b>{r.id}</b>
-                    <span>{r.team}</span>
+                    <span
+                      className={r.team.length > 20 ? "long-team" : undefined}
+                    >
+                      {r.team}
+                    </span>
                     <span>{r.name}</span>
+                    <div className="inspection">
+                      <small>Inspection</small>
+                      <div className={r.status}>{r.status}</div>
+                    </div>
                   </div>
                 ))}
               </div>
