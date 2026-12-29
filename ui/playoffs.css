@@ -1,3 +1,14 @@
+.bracket-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+.bracket-notes span {
+  flex: 1 1 280px;
+}
+.bracket-notes span:last-child {
+  text-align: right;
+}
 .draft-grid {
   display: grid;
   grid-template-columns: minmax(250px, 34%) minmax(0, 1fr);
