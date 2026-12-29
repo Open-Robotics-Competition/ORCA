@@ -346,7 +346,7 @@ function TeamCard({
               <div>W/L</div>
               {record?.wins ?? 0}-{record?.losses ?? 0}
             </div>
-            <small>#{robot.rank}</small>
+            <small>{robot.rank}</small>
           </>
         )}
       </div>
@@ -413,7 +413,7 @@ function Audience({ s, timer }: { s: State; timer: string }) {
                     ) : stage === "results" ? (
                       <div className="rank-change">
                         <span>{r.id}</span>
-                        <span>#{r.newRank}</span>
+                        <span>{r.newRank}</span>
                         <span>
                           {r.rank === r.newRank
                             ? "-"
