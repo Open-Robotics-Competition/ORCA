@@ -4,7 +4,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-
 from playwright.sync_api import sync_playwright, expect
 
 
@@ -26,8 +25,10 @@ def check(url, browser):
     field.screenshot(path="test-results/field.png")
     b.close()
     expect(a.get_by_role("status")).to_have_count(0)
-    field.context.set_offline(True)
-    field.context.set_offline(False)
+    field.get_by_label("Display view").select_option("Match preview")
+    expect(field.locator(".clock")).to_have_text("PREVIEW")
+    field.get_by_label("Display view").select_option("Automatic")
+    expect(field.locator(".red strong")).to_have_text("3")
     field.reload()
     expect(field.locator(".red strong")).to_have_text("3")
     a.get_by_text("End match").click()
@@ -45,6 +46,8 @@ def check(url, browser):
     a.get_by_text("Simulate current match").click()
     a.get_by_text("Post results").click()
     expect(field.locator(".breakdown")).to_have_count(2)
+    for page in (a, field):
+        page.close()
     assert not errors, errors
 
 

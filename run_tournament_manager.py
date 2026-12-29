@@ -14,7 +14,7 @@ from channels.routing import ProtocolTypeRouter, URLRouter
 from django.conf import settings
 from django.core.asgi import get_asgi_application
 from django.urls import path, re_path
-from django.views.static import serve
+from django.http import Http404, HttpResponse
 
 from match import Practice
 
@@ -26,8 +26,20 @@ settings.configure(
 )
 
 
+# Only the small, bundled assets matched by urlpatterns are served here.
+TYPES = {".js": "text/javascript", ".css": "text/css", ".png": "image/png",
+         ".ttf": "font/ttf", ".mp3": "audio/mpeg", ".html": "text/html"}
+
+
+def asset(request, path):
+    file = DIST / path
+    if not file.is_file() or file.suffix not in TYPES:
+        raise Http404
+    return HttpResponse(file.read_bytes(), content_type=TYPES[file.suffix])
+
+
 def page(request):
-    response = serve(request, "index.html", document_root=DIST)
+    response = asset(request, "index.html")
     response["Cache-Control"] = "no-store"
     response["X-Frame-Options"] = "DENY"
     return response
@@ -35,8 +47,7 @@ def page(request):
 
 urlpatterns = [
     re_path(r"^(?:control|field)?/?$", page),
-    re_path(r"^(?P<path>assets/[\w.-]+|[\w-]+\.(?:png|ttf|mp3))$", serve,
-            {"document_root": DIST}),
+    re_path(r"^(?P<path>assets/[\w.-]+|[\w-]+\.(?:png|ttf|mp3))$", asset),
 ]
 
 
@@ -75,7 +86,10 @@ class Display(AsyncWebsocketConsumer):
         self.last_seq = 0
         self.updated = asyncio.Event()
         self.writer = None
-        if self.control and host.split(b":")[0] not in (b"localhost", b"127.0.0.1"):
+        local = self.scope["client"][0] == "127.0.0.1" and host.split(b":")[0] in (
+            b"localhost", b"127.0.0.1"
+        )
+        if self.control and not local:
             await self.send(text_data='{"pair":true}')
         else:
             self.join()

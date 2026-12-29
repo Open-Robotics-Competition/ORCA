@@ -1,129 +1,181 @@
-import {useEffect,useRef,useState} from 'react'
+import { useEffect, useRef, useState } from "react";
 
-export const field = location.pathname.startsWith('/field')
+export const field = location.pathname.startsWith("/field");
 type Score = {
-  values:Record<string,number>, total:number, rp:number,
-  indicators:[string,boolean][], breakdown:(string|number|boolean|null)[][]
-}
+  values: Record<string, number>;
+  total: number;
+  rp: number;
+  indicators: [string, boolean][];
+  breakdown: (string | number | boolean | null)[][];
+};
 export type State = {
-  stage:string, game:string, run:string, revision:number, duration:number,
-  untilStart:number|null, scores:Record<string,Score>|null, controls:number
-}
-export type Send = (action:string, args?:Record<string,unknown>)=>void
+  stage: string;
+  game: string;
+  run: string;
+  revision: number;
+  duration: number;
+  untilStart: number | null;
+  scores: Record<string, Score> | null;
+  controls: number;
+};
+export type Send = (action: string, args?: Record<string, unknown>) => void;
 
-export function useSession(){
-  const socket=useRef<WebSocket|null>(null)
-  const seq=useRef(0)
-  const [state,setState]=useState<State>()
-  const [online,setOnline]=useState(false)
-  const [pair,setPair]=useState(false)
-  const [error,setError]=useState('')
-  const [start,setStart]=useState(0)
-  const [now,setNow]=useState(performance.now())
-  useEffect(()=>{
-    let closed=false,retry=0,received=0
-    function connect(){
-      const ws=new WebSocket('ws://'+location.host+'/ws/'+(field?'field':'control'))
-      socket.current=ws
-      ws.onmessage=e=>{
-        if(ws!==socket.current)return
-        const data=JSON.parse(e.data)
-        if(data.error){
-          sessionStorage.removeItem('pair')
-          setError(data.error)
-          return
+export function useSession() {
+  const socket = useRef<WebSocket | null>(null);
+  const seq = useRef(0);
+  const [state, setState] = useState<State>();
+  const [online, setOnline] = useState(false);
+  const [pair, setPair] = useState(false);
+  const [error, setError] = useState("");
+  const [start, setStart] = useState(0);
+  const [now, setNow] = useState(performance.now());
+  useEffect(() => {
+    let closed = false,
+      retry = 0,
+      received = 0;
+    function connect() {
+      const ws = new WebSocket(
+        "ws://" + location.host + "/ws/" + (field ? "field" : "control"),
+      );
+      socket.current = ws;
+      ws.onmessage = (e) => {
+        if (ws !== socket.current) return;
+        const data = JSON.parse(e.data);
+        if (data.error) {
+          sessionStorage.removeItem("pair");
+          setError(data.error);
+          return;
         }
-        if(data.pair){
-          setPair(true)
-          const code=sessionStorage.getItem('pair')
-          if(code)ws.send(JSON.stringify({code}))
-          return
+        if (data.pair) {
+          setPair(true);
+          const code = sessionStorage.getItem("pair");
+          if (code) ws.send(JSON.stringify({ code }));
+          return;
         }
-        received=performance.now()
-        setPair(false)
-        setOnline(true)
-        setStart(received+1000*data.untilStart)
-        setNow(received)
-        setState(data)
-      }
-      ws.onclose=()=>{
-        if(closed || ws!==socket.current)return
-        setOnline(false)
-        retry=window.setTimeout(connect,1000)
+        received = performance.now();
+        setPair(false);
+        setOnline(true);
+        setStart(received + 1000 * data.untilStart);
+        setNow(received);
+        setState(data);
+      };
+      ws.onclose = () => {
+        if (closed || ws !== socket.current) return;
+        setOnline(false);
+        retry = window.setTimeout(connect, 1000);
+      };
+    }
+    function sync() {
+      const ws = socket.current;
+      if (ws?.readyState === WebSocket.OPEN && received) {
+        setOnline(false);
+        ws.send(JSON.stringify({ action: "sync" }));
       }
     }
-    function sync(){
-      const ws=socket.current
-      if(ws?.readyState===WebSocket.OPEN && received){
-        setOnline(false)
-        ws.send(JSON.stringify({action:'sync'}))
+    connect();
+    const tick = setInterval(() => {
+      setNow(performance.now());
+      if (received && performance.now() - received > 10000) {
+        received = 0;
+        setOnline(false);
+        socket.current?.close();
       }
-    }
-    connect()
-    const tick=setInterval(()=>{
-      setNow(performance.now())
-      if(received && performance.now()-received>10000){
-        received=0
-        setOnline(false)
-        socket.current?.close()
-      }
-    },100)
-    document.addEventListener('visibilitychange',sync)
-    return ()=>{
-      closed=true
-      clearTimeout(retry)
-      clearInterval(tick)
-      socket.current?.close()
-      document.removeEventListener('visibilitychange',sync)
-    }
-  },[])
-  const send:Send=(action,args={})=>{
-    if(!online || !state || socket.current?.readyState!==WebSocket.OPEN)return
-    const {revision,stage,run}=state
-    setError('')
-    socket.current.send(JSON.stringify({action,revision,stage,run,seq:++seq.current,...args}))
+    }, 100);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      closed = true;
+      clearTimeout(retry);
+      clearInterval(tick);
+      socket.current?.close();
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, []);
+  const send: Send = (action, args = {}) => {
+    if (!online || !state || socket.current?.readyState !== WebSocket.OPEN)
+      return;
+    const { revision, stage, run } = state;
+    setError("");
+    socket.current.send(
+      JSON.stringify({
+        action,
+        revision,
+        stage,
+        run,
+        seq: ++seq.current,
+        ...args,
+      }),
+    );
+  };
+  function login(code: string) {
+    sessionStorage.setItem("pair", code);
+    setError("");
+    if (socket.current?.readyState === WebSocket.OPEN)
+      socket.current.send(JSON.stringify({ code }));
   }
-  function login(code:string){
-    sessionStorage.setItem('pair',code)
-    setError('')
-    if(socket.current?.readyState===WebSocket.OPEN)socket.current.send(JSON.stringify({code}))
-  }
-  const remaining=state?.stage==='running'? Math.max(0,Math.ceil(state.duration+(start-now)/1000)):
-      state?.stage==='preview'?state.duration:0
-  const timer=state?.stage==='countdown'? String(Math.max(1,Math.min(3,Math.ceil((start-now)/500)))):
-      Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0')
-  return {state,online,pair,error,login,send,timer,remaining}
+  const remaining =
+    state?.stage === "running"
+      ? Math.max(0, Math.ceil(state.duration + (start - now) / 1000))
+      : state?.stage === "preview"
+        ? state.duration
+        : 0;
+  const timer =
+    state?.stage === "countdown"
+      ? String(Math.max(1, Math.min(3, Math.ceil((start - now) / 500))))
+      : Math.floor(remaining / 60) +
+        ":" +
+        String(remaining % 60).padStart(2, "0");
+  return { state, online, pair, error, login, send, timer, remaining };
 }
 
-export function useCues(state:State|undefined,remaining:number,online:boolean){
-  const audio=useRef<HTMLAudioElement[]>([])
-  const [enabled,enable]=useState(false)
-  const previous=useRef('')
-  const [failed,fail]=useState(false)
-  function toggle(){
-    if(enabled){enable(false);return}
-    fail(false)
-    audio.current=['Match_Start','Warning','Match_End'].map(name=>new Audio('/'+name+'.mp3'))
-    Promise.all(audio.current.map(async a=>{
-      a.volume=0
-      await a.play()
-      a.pause()
-      a.currentTime=0
-      a.volume=1
-    })).then(()=>enable(true)).catch(()=>fail(true))
-  }
-  useEffect(()=>{
-    const key=state?.run+'-'+state?.stage+'-'+remaining
-    const old=previous.current
-    previous.current=online?key:''
-    if(!enabled || !old || key===old || !online || !state)return
-    let index=-1
-    if(state.stage==='running'){
-      if(old.includes('countdown'))index=0
-      if([10,5].includes(remaining))index=1
+export function useCues(
+  state: State | undefined,
+  remaining: number,
+  online: boolean,
+) {
+  const audio = useRef<HTMLAudioElement[]>([]);
+  const [enabled, enable] = useState(false);
+  const previous = useRef("");
+  const [failed, fail] = useState(false);
+  function toggle() {
+    if (enabled) {
+      enable(false);
+      return;
     }
-    if(state.stage==='calculating' && old.includes('running'))index=2
-    if(index>=0)audio.current[index].play().catch(()=>{fail(true);enable(false)})
-  },[state,remaining,online,enabled])
-  return {toggle,label:failed?'Retry sound':enabled?'Sound on':'Sound off'}
+    fail(false);
+    audio.current = ["Match_Start", "Warning", "Match_End"].map(
+      (name) => new Audio("/" + name + ".mp3"),
+    );
+    Promise.all(
+      audio.current.map(async (a) => {
+        a.volume = 0;
+        await a.play();
+        a.pause();
+        a.currentTime = 0;
+        a.volume = 1;
+      }),
+    )
+      .then(() => enable(true))
+      .catch(() => fail(true));
+  }
+  useEffect(() => {
+    const key = state?.run + "-" + state?.stage + "-" + remaining;
+    const old = previous.current;
+    previous.current = online ? key : "";
+    if (!enabled || !old || key === old || !online || !state) return;
+    let index = -1;
+    if (state.stage === "running") {
+      if (old.includes("countdown")) index = 0;
+      if ([10, 5].includes(remaining)) index = 1;
+    }
+    if (state.stage === "calculating" && old.includes("running")) index = 2;
+    if (index >= 0)
+      audio.current[index].play().catch(() => {
+        fail(true);
+        enable(false);
+      });
+  }, [state, remaining, online, enabled]);
+  return {
+    toggle,
+    label: failed ? "Retry sound" : enabled ? "Sound on" : "Sound off",
+  };
 }
