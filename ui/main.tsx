@@ -2,7 +2,15 @@ import { Workspace } from "./events";
 import { Board } from "./board";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { field, useSession, useCues, type State, type Send } from "./session";
+import {
+  field,
+  useSession,
+  useCues,
+  type State,
+  type Send,
+  type Entry,
+  type Tournament,
+} from "./session";
 import "./style.css";
 import "./events.css";
 
@@ -316,6 +324,32 @@ function Winner({ s }: { s: State }) {
   );
 }
 
+function PreviewTeam({
+  robot,
+  event,
+}: {
+  robot: Entry;
+  event: Tournament | null;
+}) {
+  const record = event?.rankings.find(
+    (row) => event.robots[row.number - 1].id === robot.id,
+  );
+  return (
+    <div className="identity">
+      <div>
+        {robot.id}
+        <div className="record">
+          <div>W/L</div>
+          {record?.wins ?? 0}-{record?.losses ?? 0}
+        </div>
+        <small>#{robot.rank}</small>
+      </div>
+      <span>{robot.team}</span>
+      <span>{robot.name}</span>
+    </div>
+  );
+}
+
 function Audience({ s, timer }: { s: State; timer: string }) {
   const [view, setView] = useState("Automatic");
   const e = s.event;
@@ -365,14 +399,7 @@ function Audience({ s, timer }: { s: State; timer: string }) {
                 {s.lineup[side].map((r) => (
                   <div key={r.id}>
                     {stage === "preview" ? (
-                      <div className="identity">
-                        <div>
-                          {r.id}
-                          <small>#{r.rank}</small>
-                        </div>
-                        <span>{r.team}</span>
-                        <span>{r.name}</span>
-                      </div>
+                      <PreviewTeam robot={r} event={s.number ? e : null} />
                     ) : stage === "results" ? (
                       <div className="rank-change">
                         <span>{r.id}</span>

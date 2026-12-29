@@ -435,16 +435,20 @@
   font-size: 0.8em;
 }
 .preview .teams {
-  gap: 4dvh;
+  gap: 2dvh;
   top: 46%;
   translate: none;
 }
 .identity {
   display: grid;
-  grid-template-rows: 40% 36% 24%;
-  align-items: center;
-  width: 29vw;
-  height: 21dvh;
+  align-content: center;
+  gap: 0.65dvh;
+  width: 30.6vw;
+  height: 23dvh;
+  padding: 0 1vw;
+  background: var(--result-bg);
+  border-radius: 2.8dvh;
+  color: white;
   text-align: left;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -454,19 +458,29 @@
   justify-content: space-between;
   align-items: center;
   border-bottom: 2px solid #ffffff70;
-  font-size: min(6dvh, 3.65vw);
+  font-size: min(5.8dvh, 3.1vw);
   line-height: 1.25;
+  white-space: nowrap;
+  margin-bottom: 0.5dvh;
+}
+.identity .record {
+  text-align: center;
+  font-size: 0.56em;
+  line-height: 1.1;
+}
+.identity .record > div {
+  font-size: 0.67em;
+  color: #ced5e0;
 }
 .identity small {
   font-size: 0.8em;
-  color: #ffdd55;
 }
 .identity span {
-  font-size: min(3.1dvh, 1.75vw);
+  font-size: min(3.1dvh, 1.72vw);
   line-height: 1.08;
 }
 .identity span:last-child {
-  color: #ffedb0;
+  color: #ced5e0;
   font-size: min(3.2dvh, 1.78vw);
 }
 .results .teams {

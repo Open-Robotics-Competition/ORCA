@@ -71,6 +71,7 @@ def check(url, browser):
     a.get_by_text("Standalone test match", exact=True).click()
     a.get_by_text("Open preview").last.click()
     expect(field.locator(".preview img")).to_have_attribute("alt", "OVERLOAD")
+    expect(field.locator(".identity .record")).to_have_text(["W/L0-0"] * 4)
     for width, height in [(1920, 939), (1280, 720), (1920, 1080)]:
         field.set_viewport_size({"width": width, "height": height})
         logo = field.locator(".preview img").bounding_box()
@@ -190,6 +191,12 @@ def check(url, browser):
     expect(field.locator(".rank-change")).to_have_count(4)
     field.screenshot(path="test-results/qualification-result.png")
     a.get_by_text("Save result").click()
+    red, blue = map(int, a.locator("tbody tr").first.locator("td").nth(3).inner_text().split("–"))
+    a.get_by_text("Run", exact=True).first.click()
+    for side, score, other in [("red", red, blue), ("blue", blue, red)]:
+        record = f"W/L{int(score > other)}-{int(score < other)}"
+        expect(field.locator(f".{side} .identity .record")).to_have_text([record] * 2)
+    a.get_by_text("Back", exact=True).click()
     a.get_by_text("Edit", exact=True).first.click()
     expect(a.get_by_text("Reset",exact=True)).to_have_count(0)
     expect(a.get_by_text("Start match")).to_have_count(0)
