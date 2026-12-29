@@ -1,5 +1,6 @@
 """SQLite event records and portable qualification backups."""
 import csv
+import zipfile
 import io
 import json
 import re
@@ -125,7 +126,8 @@ def legacy(data):
         require(row["eventID"] not in numbers, "Duplicate legacy event ID.")
         numbers[row["eventID"]] = i
         robots.append(dict(id=row.get("robotID") or f"L{i:04}-1",
-                           team=row["name"], name=row.get("robotName") or f"Robot {i}"))
+                           team=row["name"], name=row.get("robotName") or f"Robot {i}",
+                           status=row.get("inspection") or "Pending"))
     require(robots, "Select the original team_list.txt.")
     for row in rows("scheduleText"):
         outcome = None
@@ -142,6 +144,35 @@ def legacy(data):
                              surrogates=[numbers[i] for i in row["surrogate_team_ids"].split(";") if i],
                              batch=row["batch"] or 0, result=outcome))
     return restore(dict(version=1, event=dict(data, robots=robots, schedule=schedule)))
+
+
+def desktop_zip(event):
+    """Compatibility export for the desktop CSV reader. Never include a draft."""
+    require(event["schedule"], "Finalize the schedule before exporting assignments.")
+    teams, matches = io.StringIO(), io.StringIO()
+    writer = csv.writer(teams)
+    writer.writerow(["eventID", "name", "bestSoloScore", "robotID", "robotName", "inspection"])
+    for n, r in enumerate(event["robots"], 1):
+        writer.writerow([n, r["team"], 0, r["id"], r["name"], r["status"]])
+    writer = csv.writer(matches)
+    writer.writerow(["match_number", "match_type", "batch", "red_team_1", "red_team_2",
+                     "blue_team_1", "blue_team_2", "surrogate_team_ids", "red_score", "blue_score",
+                     "red_rp", "blue_rp", "played", "red_breakdown", "blue_breakdown"])
+    for n, m in enumerate(event["schedule"], 1):
+        outcome = m["result"]
+        totals, breakdowns = [-1]*4, ["", ""]
+        if outcome:
+            totals = [outcome["red"], outcome["blue"], outcome["rp"]["red"], outcome["rp"]["blue"]]
+            if outcome["scores"]:
+                breakdowns = [";".join(f"{k}:{v}" for k,v in outcome["scores"][side].items())
+                              for side in ("red","blue")]
+        writer.writerow([n, "Q", m["batch"], *m["red"], *m["blue"],
+                         ";".join(map(str, m["surrogates"])), *totals, bool(outcome), *breakdowns])
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("team_list.txt", teams.getvalue())
+        archive.writestr("schedule.txt", matches.getvalue())
+    return buffer.getvalue()
 
 
 class Store:

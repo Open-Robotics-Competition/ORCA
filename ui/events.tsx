@@ -651,6 +651,7 @@ function Schedule({ e, send }: EventProps) {
         <b>{left ? left + " remaining" : "Qualifications complete"}</b>
         <span>* Surrogate</span>
         <button onClick={() => downloadSchedule(e)}>Export CSV</button>
+        <button onClick={() => send("desktop")}>Desktop ZIP</button>
         {e.test && left > 0 && (
           <button
             onClick={() => {

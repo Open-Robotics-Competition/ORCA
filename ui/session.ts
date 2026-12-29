@@ -85,6 +85,7 @@ export function useSession() {
   const [now, setNow] = useState(performance.now());
   useEffect(() => {
     let closed = false,
+      timing = false,
       retry = 0,
       received = 0;
     function connect() {
@@ -95,14 +96,20 @@ export function useSession() {
       ws.onmessage = (e) => {
         if (ws !== socket.current) return;
         const data = JSON.parse(e.data);
-        if (data.backup) {
+        if (data.backup || data.desktop) {
           const link = document.createElement("a");
-          link.href = URL.createObjectURL(
-            new Blob([JSON.stringify(data.backup, null, 2)], {
-              type: "application/json",
-            }),
-          );
-          link.download = "orca-" + data.backup.event.uid + ".json";
+          const file = data.desktop
+            ? new Blob(
+                [Uint8Array.from(atob(data.desktop), (ch) => ch.charCodeAt(0))],
+                { type: "application/zip" },
+              )
+            : new Blob([JSON.stringify(data.backup, null, 2)], {
+                type: "application/json",
+              });
+          link.href = URL.createObjectURL(file);
+          link.download = data.desktop
+            ? "desktop-qualifications.zip"
+            : "orca-" + data.backup.event.uid + ".json";
           link.click();
           setTimeout(() => URL.revokeObjectURL(link.href), 1000);
           return;
@@ -121,6 +128,7 @@ export function useSession() {
         received = performance.now();
         setPair(false);
         setOnline(true);
+        timing = data.stage === "running" || data.stage === "countdown";
         setStart(received + 1000 * data.untilStart);
         setNow(received);
         setState(data);
@@ -140,7 +148,7 @@ export function useSession() {
     }
     connect();
     const tick = setInterval(() => {
-      setNow(performance.now());
+      if (timing) setNow(performance.now());
       if (received && performance.now() - received > 10000) {
         received = 0;
         setOnline(false);

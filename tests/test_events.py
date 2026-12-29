@@ -1,9 +1,11 @@
 import json
+import io
+import zipfile
 import tempfile
 import unittest
 from pathlib import Path
 
-from events import backup, legacy, restore, roster, samples
+from events import backup, desktop_zip, legacy, restore, roster, samples
 from qualification import generate
 from tournament import Tournament
 
@@ -126,3 +128,13 @@ class EventTests(unittest.TestCase):
         self.send("save")
         self.start()
         self.assertEqual(self.t.event["schedule"][0]["result"]["blue"],3)
+
+    def test_desktop_round_trip(self):
+        self.setup_schedule()
+        self.send("remaining")
+        with zipfile.ZipFile(io.BytesIO(desktop_zip(self.t.event))) as archive:
+            event = legacy(dict(name="Restored", game="LIFTOFF", date="2026-12-28",
+                                teamsText=archive.read("team_list.txt").decode(),
+                                scheduleText=archive.read("schedule.txt").decode()))
+        self.assertEqual(event["robots"], self.t.event["robots"])
+        self.assertEqual(event["schedule"], self.t.event["schedule"])

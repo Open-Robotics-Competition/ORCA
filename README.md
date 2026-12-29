@@ -5,13 +5,13 @@ Offline tournament server for ORC robotics events. This repository is independen
 ## Delivery plan
 
 1. Standalone LIFTOFF and OVERLOAD matches with a server clock, isolated scoring, networked control and audience views, reconnect and controller presence.
-2. Local event management, one active event, solo mode, manual and generated rosters, scheduling, qualifications, rankings and legacy import/export.
+2. Local event management, one active event, inspection tracking, manual and generated rosters, scheduling, qualifications, rankings and legacy import/export.
 3. Alliance selection, single and double elimination, placements and replay history. Bracket rules decide ties. Display SF1 until a replay is necessary, then SF1-1, SF1-2 and so on.
 4. Reproducible test events, simulation of current or remaining matches and full event regression tests. Package for Windows and verify recovery.
 
 Keep game selection and state scoped to the session. Official match activity through unsaved results must exclude standalone tests. Future cloud hosting will support multiple events and offline results upload.
 
-## Run the first milestone
+## Run the local server
 
 The development workspace already has a virtual environment and compiled client. From ORCA_Gen2 in PowerShell run
 
@@ -29,13 +29,30 @@ For devices on a trusted private network run
 
 Use the network URL printed by the launcher with /field or /control. Remote control tabs require the code printed at startup. Multiple controls can score concurrently. If Windows asks about firewall access, restrict it to the intended private network. This development server uses plain HTTP and a single process. Keep it off public networks.
 
-1. Choose LIFTOFF or OVERLOAD. Open as many field and control tabs as needed.
+## Qualifications
+
+1. From Home choose **Create event** or **Create test event**. Each event has a local unique key. The optional Event ID is reserved for future remote synchronization. The date defaults to today on the control device.
+2. Enter a robot as SPACE-1, a team name of up to 30 characters and a robot name of up to 15. Each ID uses five uppercase ASCII letters or digits, a hyphen and one digit. Multiple robots can share the team portion and team name. Paste a roster as three tab-separated columns without headers. The roster order breaks ranking ties after normalized RP and total score.
+3. Update inspection status per robot. Pending, Passed, Failed and Reinspection are visible to control displays only. Inspection is advisory. Generated test robots start as Passed.
+4. Generate a standard or round-robin schedule. Only aggregate statistics appear before finalization. Roster edits invalidate the draft. Finalization locks roster assignments and reveals the schedule. The field stays on the team list until then.
+5. Run a qualification, then review scores. **Post results** shows provisional rank changes. **Save result** commits the result and returns to the schedule. Editing a saved result opens review directly. Discard preserves the previous result. Test events support simulation of the current match or all unplayed qualifications.
+6. Close the event to return to Home on every control. Resume a saved event or archive it under Manage saved events. Archiving is reversible. Sidebar pinning is saved per browser. Each field tab can independently select available views in the upper left.
+
+## Persistence and transfers
+
+Run one server process per database. SQLite defaults to data/events.sqlite3. Use --database with an alternate file for separate local testing. A server restart reopens the current event. Interrupted official or test-event countdowns and running matches reopen in score review. Reset to replay or review and save the recovered scores.
+
+Use Export event between matches for a versioned JSON copy. Import creates a separate local event. Draft assignments are intentionally omitted. Finalized schedules also support CSV and desktop ZIP downloads. To import a desktop qualification, select the correct game and the two extracted files team_list.txt and schedule.txt. Old records without 5-1 identifiers receive provisional IDs such as L0001-1. Results without score breakdowns count toward rankings but cannot be edited directly. Use JSON to preserve event metadata and the test designation. The desktop format does not carry these. Desktop elimination, alliance and solo data are outside this release.
+
+## Standalone practice
+
+1. Choose Standalone test match, then LIFTOFF or OVERLOAD. Open as many field and control tabs as needed.
 2. Select Sound off on one device to enable cues. Move the pointer to the top of the field display for the view selector on the left and sound/fullscreen on the right.
 3. Start the countdown, score with the buttons or type counts and press Enter. Flip changes just the local control layout.
 4. Wait two minutes or choose End match. Simulate current match replaces scores and jumps to review. Scores are hidden from the field during review.
 5. Post results, edit if needed, then Finish test to discard the temporary match. Reset clears the scores and returns to preview.
 
-The practice session survives browser refreshes and closed tabs. It is held in memory and ends on server shutdown. No official events, solo sessions, database or tournament history yet.
+The practice session survives browser refreshes and closed tabs. It is held in memory and ends on server shutdown. Practice never changes event standings. Solo is deferred to a separate project.
 
 ## Fresh checkout and development
 

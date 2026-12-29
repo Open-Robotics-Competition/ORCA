@@ -1,5 +1,6 @@
 """End-to-end smoke test. Run after building the web client."""
 import socket
+import zipfile
 import subprocess
 import sys
 from pathlib import Path
@@ -163,6 +164,10 @@ def check(url, browser):
     expect(field.locator(".split")).to_be_visible()
     a.screenshot(path="test-results/schedule.png")
     field.screenshot(path="test-results/board.png")
+    with a.expect_download() as desktop:
+        a.get_by_text("Desktop ZIP").click()
+    with zipfile.ZipFile(desktop.value.path()) as archive:
+        assert set(archive.namelist()) == {"team_list.txt","schedule.txt"}
     a.get_by_text("Rankings",exact=True).click()
     expect(a.locator("tbody tr")).to_have_count(16)
     with a.expect_download() as download:

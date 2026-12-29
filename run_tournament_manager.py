@@ -1,5 +1,6 @@
 """Single-process local server. Each browser receives the latest session snapshot."""
 import argparse
+import base64
 import asyncio
 import json
 import secrets
@@ -19,7 +20,7 @@ from django.http import Http404, HttpResponse
 
 from tournament import Tournament
 from qualification import generate
-from events import backup, require
+from events import backup, desktop_zip, require
 
 DIST = Path(__file__).resolve().parent / "dist"
 LAN_CODE = secrets.token_hex(4)
@@ -142,6 +143,11 @@ class Display(AsyncWebsocketConsumer):
             self.last_seq = seq
             tournament = room.tournament
             tournament.check(cmd)
+            if cmd.get("action") == "desktop":
+                require(tournament.event and tournament.match.stage == "idle")
+                payload = base64.b64encode(desktop_zip(tournament.event)).decode()
+                await self.send(text_data=json.dumps({"desktop": payload}))
+                return
             if cmd.get("action") == "export":
                 require(tournament.event and tournament.match.stage == "idle")
                 await self.send(text_data=json.dumps({"backup": backup(tournament.event)}))
