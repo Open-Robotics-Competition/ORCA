@@ -1,4 +1,36 @@
+import { useLayoutEffect, useRef } from "react";
 import type { Tournament, ElimMatch, Playoff } from "./session";
+
+function Name({
+  text,
+  width,
+  x,
+  y,
+}: {
+  text: string;
+  width: number;
+  x: number;
+  y: number;
+}) {
+  const ref = useRef<SVGTextElement>(null);
+  useLayoutEffect(() => {
+    const label = ref.current!;
+    function fit() {
+      label.removeAttribute("textLength");
+      if (label.getComputedTextLength() > width)
+        label.setAttribute("textLength", String(width));
+    }
+    fit();
+    document.fonts.ready.then(() => {
+      if (ref.current === label) fit();
+    });
+  }, [text, width]);
+  return (
+    <text ref={ref} x={x} y={y} lengthAdjust="spacingAndGlyphs">
+      {text}
+    </text>
+  );
+}
 type Point = [number, number];
 
 // Column and row positions in the upper and lower brackets.
@@ -89,17 +121,31 @@ export function Bracket({ e }: { e: Tournament }) {
       {p.pairs.map((pair, i) => (
         <g
           key={i}
-          transform={"translate(1460 " + (132 + i * 118) + ")"}
+          transform={"translate(1460 " + (134 + i * 123) + ")"}
           fontSize="26"
         >
+          {i > 0 && <path d="M0 -62H435" stroke="#414854" strokeWidth="2" />}
           <text fill="#ffcc00" y="9">
             A{i + 1}
           </text>
-          {pair.map((n, j) => (
-            <text key={n} x="85" y={j * 34 - 8}>
-              {e.robots[n - 1].id}
-            </text>
-          ))}
+          {pair.map((n, j) => {
+            const robot = e.robots[n - 1];
+            return (
+              <g
+                key={n}
+                className="bracket-robot"
+                transform={`translate(52 ${j * 59 - 34})`}
+              >
+                <text fontSize="24">{robot.id}</text>
+                <g fontSize="19">
+                  <Name text={robot.name} x={153} y={0} width={222} />
+                  <g fill="#c5cfde">
+                    <Name text={robot.team} x={0} y={26} width={375} />
+                  </g>
+                </g>
+              </g>
+            );
+          })}
         </g>
       ))}
       {p.rows.map((m, i) => {

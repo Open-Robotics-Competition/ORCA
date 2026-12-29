@@ -61,6 +61,19 @@ def check_playoffs(a, field, double):
     a.screenshot(path="test-results/config.png")
     click("Start bracket")
     expect(field.locator(".bracket")).to_contain_text("ELIMINATION BRACKET")
+    entries = field.locator(".bracket-robot")
+    expect(entries).to_have_count(16)
+    field.evaluate("document.fonts.ready")
+    field.screenshot(path="test-results/bracket-names.png")
+    for entry in entries.all():
+        team_id, robot, team = entry.locator("text").all_text_contents()
+        letter = team_id[4]
+        assert (team, robot) == (("W"*30, "W"*15) if letter <= "I" else ("TEAM "+letter, "Robot "+letter))
+        assert entry.evaluate("""g => {
+            const [id, name, team] = [...g.querySelectorAll('text')].map(t => t.getBBox());
+            return id.x + id.width < name.x && g.getBBox().width <= 384 &&
+                   name.y + name.height <= team.y + 1 && g.getBBox().height < 59;
+        }""")
     key = "M1" if double else "QF1"
     click("Run")
     expect(field.locator(".match-id")).to_have_text(key)
