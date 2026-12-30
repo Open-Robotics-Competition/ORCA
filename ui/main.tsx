@@ -345,16 +345,8 @@ function ResultPanel({ s, side }: { s: State; side: string }) {
 function Winner({ s }: { s: State }) {
   const winner = outcome(s);
   return (
-    <div
-      className={
-        "winner " + winner + (s.elim && winner === "tie" ? " replay" : "")
-      }
-    >
-      {winner === "tie"
-        ? s.elim
-          ? "REPLAY REQUIRED"
-          : "TIE!"
-        : winner.toUpperCase() + " WINS!"}
+    <div className={"winner " + winner}>
+      {winner === "tie" ? "TIE!" : winner.toUpperCase() + " WINS!"}
     </div>
   );
 }

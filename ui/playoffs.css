@@ -259,10 +259,6 @@
   background: #0008;
 }
 
-.results .winner.replay {
-  font-size: min(7.5dvh, 4.8vw);
-}
-
 .elim-live {
   position: absolute;
   left: var(--center, 50%);
