@@ -197,6 +197,39 @@
 .plinth img {
   width: min(27vw, 48dvh);
 }
+.preview:has(.progression) .logo {
+  top: 50%;
+  width: min(31vw, 52dvh);
+}
+.progression {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 3dvh;
+  width: min(44vw, 68dvh);
+  min-height: 18dvh;
+  display: grid;
+  align-content: center;
+  gap: 2dvh;
+  background: #121419;
+  border-radius: 2dvh;
+  font: min(2.25vw, 3.5dvh) Field;
+}
+.progression > div {
+  display: grid;
+  grid-template-columns: 40% 14% 46%;
+  align-items: center;
+}
+.progression span:first-child {
+  text-align: right;
+}
+.progression span:last-child {
+  text-align: left;
+}
+.route-arrow {
+  color: var(--gold);
+  font: bold 1.25em/1 Arial, sans-serif;
+}
 .audience .teams > .alliance-heading,
 .audience .teams > .alliance-status {
   position: absolute;

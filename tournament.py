@@ -214,7 +214,7 @@ class Tournament:
                         series = series.copy()
                         series[int(outcome["blue"] > outcome["red"])] += 1
                 state["elim"] = dict(label=label, red=node["red"], blue=node["blue"], series=series,
-                                     steps=steps)
+                                     steps=steps, progression=playoffs.progression(e["playoff"], node, self.editing))
             elif self.number:
                 row = schedule[self.number-1]
             else:

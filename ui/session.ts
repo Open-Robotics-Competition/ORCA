@@ -104,6 +104,7 @@ export type State = {
     blue: number;
     series: number[] | null;
     steps: Record<string, string> | null;
+    progression: [string, string][];
   };
   editing: boolean;
   busy: boolean;

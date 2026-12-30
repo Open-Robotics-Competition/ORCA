@@ -6,7 +6,7 @@ from copy import deepcopy
 from events import backup, restore
 from qualification import generate
 from tournament import Tournament
-from playoffs import bracket, save, next_steps
+from playoffs import bracket, save, next_steps, progression
 
 
 class PlayoffTests(unittest.TestCase):
@@ -176,6 +176,24 @@ class PlayoffTests(unittest.TestCase):
                             self.assertEqual(len(places),min(count,4 if kind=="single" and not bronze else 3))
                             expected = count-1+int(bronze)+int(extended) if kind=="single" else 2*count-2+int(extended and blue)
                             self.assertEqual(len(p["history"]),expected)
+
+    def test_preview_progression(self):
+        p = dict(count=8, kind="double", bronze=False, extended=True, history={}, locked=False)
+        def preview(key):
+            node = next(row for row in bracket(p)[0] if row["key"] == key)
+            return progression(p, node, False)
+        self.assertEqual(preview("M1"), [("WINNER", "MATCH 7"), ("LOSER", "MATCH 5")])
+        p.update(count=2, history={"M1": [dict(red=1, blue=0)]})
+        self.assertEqual(preview("F1"), [("A1 WINS", "CHAMPION"), ("A2 WINS", "MATCH F2")])
+        save(p, "F1", dict(red=0, blue=1), False)
+        deciding = [("WINNER", "1ST"), ("LOSER", "2ND")]
+        self.assertEqual(preview("F2"), deciding)
+        p.update(kind="single", history={})
+        self.assertEqual(preview("F1"), [("WINNER", "MATCH F2"), ("LOSER", "MATCH F2")])
+        save(p, "F1", dict(red=0, blue=1), False)
+        self.assertEqual(preview("F2"), [("A1 WINS", "MATCH F3"), ("A2 WINS", "CHAMPION")])
+        save(p, "F2", dict(red=1, blue=0), False)
+        self.assertEqual(preview("F3"), deciding)
 
     def test_next_steps(self):
         p = dict(count=8, kind="double", bronze=False, extended=True, history={}, locked=False)

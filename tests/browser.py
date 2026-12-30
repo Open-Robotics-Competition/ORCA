@@ -162,10 +162,15 @@ def check_playoffs(a, field, double, names):
     expect(field.locator(".match-id")).to_have_text(key)
     headings = ["Alliance 4", "Alliance 5"] if double else ["Alliance 1", "Alliance 8"]
     expect(field.locator(".preview .alliance-heading")).to_have_text(headings)
+    destinations = ["MATCH 5", "MATCH 7"] if double else ["MATCH SF1", "ELIMINATED"]
+    expect(field.locator(".progression span:last-child")).to_have_text(destinations)
+    logo = field.locator(".preview .logo").bounding_box()
+    assert logo["y"] + logo["height"] < field.locator(".progression").bounding_box()["y"]
     expect(field.locator(".record,.badges")).to_have_count(0)
     field.screenshot(path="test-results/elim-preview.png")
     click("Start match")
     expect(field.locator(".elim-live")).to_have_text(headings)
+    expect(field.locator(".progression")).to_have_count(0)
     click("End match")
     expect(field.locator(".calculating .alliance-heading")).to_have_text(headings)
     field.screenshot(path="test-results/elim-calculating.png")

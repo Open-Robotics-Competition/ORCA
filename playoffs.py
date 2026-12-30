@@ -218,6 +218,18 @@ def next_steps(p, key, outcome, editing):
     return {side: status(rows[index][side]) for side in ("red", "blue")}
 
 
+def progression(p, node, editing):
+    """Preview the two decisive outcomes using the same routes as posted scores."""
+    key = node["key"]
+    red_win = next_steps(p, key, dict(red=1, blue=0), editing)
+    if key.startswith("F") and p["extended"]:
+        blue_win = next_steps(p, key, dict(red=0, blue=1), editing)
+        if red_win["red"] != blue_win["blue"]:
+            return [(f"A{node[side]} WINS", "CHAMPION" if steps[side] == "1ST" else steps[side])
+                    for side, steps in (("red", red_win), ("blue", blue_win))]
+    return [("WINNER", red_win["red"]), ("LOSER", red_win["blue"])]
+
+
 def view(e):
     p = e["playoff"]
     info = selection(e,p)

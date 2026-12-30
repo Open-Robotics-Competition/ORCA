@@ -540,6 +540,17 @@ function Audience({
             <div className="calculating-label">CALCULATING SCORES</div>
           )}
           {stage === "results" ? <Winner s={s} /> : logo(s.game)}
+          {stage === "preview" && s.elim?.progression && (
+            <div className="progression">
+              {s.elim.progression.map(([label, destination]) => (
+                <div key={label}>
+                  <span>{label}</span>
+                  <span className="route-arrow">→</span>
+                  <span>{destination}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </>
       )}
     </div>
