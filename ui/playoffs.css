@@ -209,15 +209,18 @@
   width: min(44vw, 68dvh);
   min-height: 18dvh;
   display: grid;
-  align-content: center;
-  gap: 2dvh;
+  grid-template-columns: max-content auto max-content;
+  place-content: center;
+  gap: 1.5dvh 0.45em;
   background: #121419;
   border-radius: 2dvh;
-  font: min(2.25vw, 3.5dvh) Field;
+  font: min(3.1vw, 4.8dvh) Field;
+  white-space: nowrap;
 }
 .progression > div {
   display: grid;
-  grid-template-columns: 40% 14% 46%;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
 }
 .progression span:first-child {
