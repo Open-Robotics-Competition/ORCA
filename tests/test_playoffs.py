@@ -154,6 +154,16 @@ class PlayoffTests(unittest.TestCase):
         self.assertTrue(self.info()["podium"])
         self.assertEqual(restore(backup(self.t.event))["playoff"], self.t.event["playoff"])
 
+    def test_simulate_non_finals(self):
+        self.start(7, double=True)
+        self.send("simulate_bracket", stopBeforeFinals=True)
+        info = self.info()
+        self.assertIsNone(info["podium"])
+        self.assertEqual([r["key"] for r in info["rows"] if r["ready"]], ["F1"])
+        self.assertTrue(all(not r["history"] for r in info["rows"] if r["key"].startswith("F")))
+        self.send("run", number="F1")
+        self.assertEqual(self.t.match.stage, "preview")
+
     def test_brackets(self):
         self.start(8)
         for count in range(2,9):

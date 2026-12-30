@@ -289,6 +289,16 @@ export function BracketControl({ e, send }: Props) {
         {p.podium && (
           <span>{p.locked ? "Event finalized" : "Placements ready"}</span>
         )}
+        {e.test && p.rows.some((m) => m.ready && !m.key.startsWith("F")) && (
+          <button
+            onClick={() =>
+              confirm("Simulate all remaining matches except the finals?") &&
+              send("simulate_bracket", { stopBeforeFinals: true })
+            }
+          >
+            Simulate non-finals
+          </button>
+        )}
         {e.test && !p.podium && (
           <button
             onClick={() =>

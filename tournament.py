@@ -116,14 +116,19 @@ class Tournament:
         elif action == "simulate_bracket":
             p = deepcopy(e["playoff"])
             require(e["test"] and p["started"] and not p["locked"])
+            stop_before_finals = cmd.get("stopBeforeFinals", False)
+            require(type(stop_before_finals) is bool)
             for _ in range(100):
                 matches, podium = playoffs.bracket(p)
                 if podium:
                     break
                 match = next((x for x in matches if x["ready"]),None)
                 require(match)
+                if stop_before_finals and match["key"].startswith("F"):
+                    break
                 playoffs.save(p,match["key"],result(e["game"],simulate(e["game"],random)),False)
-            require(playoffs.bracket(p)[1])
+            else:
+                raise ValueError("Too many replays. Try simulating again.")
             self.event = dict(e, playoff=p)
         elif action == "details":
             updated = metadata(cmd)
