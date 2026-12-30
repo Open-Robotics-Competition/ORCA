@@ -529,7 +529,7 @@
   align-items: center;
   font: min(4.4dvh, 2.7vw) Field;
   height: 6.5dvh;
-  background: #0002;
+  background: var(--result-bg);
   border-radius: 0.4vw;
 }
 .rank-change span:last-child {
