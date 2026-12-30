@@ -123,7 +123,7 @@ function layout(p: Playoff, m: ElimMatch): Point {
     540 + (n - 1) * (large && p.kind === "double" ? 115 : 158),
   ];
 }
-function slot(n: number | null, ref: number | string) {
+export function slot(n: number | null, ref: number | string) {
   if (n) return "ALLIANCE " + n;
   return (
     (String(ref)[0] === "W" ? "Winner of " : "Loser of ") + String(ref).slice(1)

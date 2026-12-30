@@ -52,8 +52,9 @@ def page(request):
     return response
 
 
+DISPLAYS = ("control", "info", "field", "pit", "queue")
 urlpatterns = [
-    re_path(r"^(?:control|field)?/?$", page),
+    re_path(r"^(?:" + "|".join(DISPLAYS) + r")?/?$", page),
     re_path(r"^(?P<path>assets/[\w.-]+|[\w-]+\.(?:png|gif|ttf|mp3))$", asset),
 ]
 
@@ -181,7 +182,7 @@ class Display(AsyncWebsocketConsumer):
         while True:
             await self.updated.wait()
             self.updated.clear()
-            state = room.tournament.snapshot(time.monotonic(), self.control)
+            state = room.tournament.display_snapshot(time.monotonic(), self.scope["path"].split("/")[-1])
             state["resultAnimations"] = room.result_animations
             if self.control:
                 state["controls"] = sum(c.control for c in room.clients)
@@ -273,8 +274,7 @@ async def lifecycle(scope, receive, send):
 
 app = ProtocolTypeRouter({
     "http": get_asgi_application(),
-    "websocket": URLRouter([path("ws/control", Display.as_asgi()),
-                            path("ws/field", Display.as_asgi())]),
+    "websocket": URLRouter([path("ws/" + name, Display.as_asgi()) for name in DISPLAYS]),
     "lifespan": lifecycle,
 })
 
@@ -304,8 +304,10 @@ def physical_wifi_addresses():
 def print_display_links(label, host, port, recommended=False):
     base = f"http://{host}:{port}"
     note = "  (Recommended)" if recommended else ""
-    print(f"{label:<12}Control   {base}/control{note}", flush=True)
-    print(f"{'':12}Field     {base}/field{note}", flush=True)
+    for name in DISPLAYS:
+        title = "Queueing" if name == "queue" else name.title()
+        print(f"{label:<12}{title:<10}{base}/{name}{note}", flush=True)
+        label = ""
 
 
 if __name__ == "__main__":

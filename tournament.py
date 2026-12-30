@@ -1,10 +1,11 @@
 """One active local event, with independent practice and qualification runs."""
 import random
 import playoffs
-from copy import deepcopy
+from copy import copy, deepcopy
 
 from events import Store, create, legacy, metadata, require, restore, roster, samples, STATUSES
-from games import simulate
+from games import simulate, summarize
+from qualification.ratings import offensive_ratings
 from match import Practice
 from qualification import rankings, result
 
@@ -76,6 +77,7 @@ class Tournament:
                             rows = e["schedule"].copy()
                             rows[self.number-1] = dict(rows[self.number-1], result=outcome)
                             self.event = dict(e, schedule=rows)
+                        self.remember(self.number)
                     m.reset("idle")
                     self.number, self.editing = None, False
                     return
@@ -113,11 +115,14 @@ class Tournament:
             m.reset("idle")
         elif action == "select_alliances" or (e.get("playoff") and action not in ("run","correct","simulate_bracket")):
             self.event = dict(e, playoff=playoffs.change(e,cmd))
+            if action == "start_bracket":
+                self.event["recent"] = []
         elif action == "simulate_bracket":
             p = deepcopy(e["playoff"])
             require(e["test"] and p["started"] and not p["locked"])
             stop_before_finals = cmd.get("stopBeforeFinals", False)
             require(type(stop_before_finals) is bool)
+            self.event = dict(e, playoff=p)
             for _ in range(100):
                 matches, podium = playoffs.bracket(p)
                 if podium:
@@ -127,9 +132,9 @@ class Tournament:
                 if stop_before_finals and match["key"].startswith("F"):
                     break
                 playoffs.save(p,match["key"],result(e["game"],simulate(e["game"],random)),False)
+                self.remember(match["key"])
             else:
                 raise ValueError("Too many replays. Try simulating again.")
-            self.event = dict(e, playoff=p)
         elif action == "details":
             updated = metadata(cmd)
             require(not rows or updated["game"] == e["game"])
@@ -173,8 +178,78 @@ class Tournament:
             require(rows and e["test"], "Only test events support simulation.")
             self.event = dict(e, schedule=[r if r["result"] else
                 dict(r, result=result(e["game"], simulate(e["game"], random))) for r in rows])
+            for i, row in enumerate(rows, 1):
+                if not row["result"]:
+                    self.remember(i)
         else:
             raise ValueError("Unknown event action.")
+
+    def remember(self, number):
+        # Store references only. A replay has its own history index, while
+        # correcting a score replaces the existing entry.
+        attempt = len(self.event["playoff"]["history"][number]) if isinstance(number, str) else 1
+        ref = [number, attempt]
+        self.event["recent"] = [ref] + [x for x in self.event.get("recent", []) if x != ref][:3]
+
+    def results(self, public):
+        e = self.event
+        p = public["playoff"]
+        available = {}
+        if p and p["started"]:
+            for row in p["rows"]:
+                for i, score in enumerate(row["history"], 1):
+                    stored = e["playoff"]["history"][row["key"]][i-1]
+                    available[row["key"], i] = (row["key"], score["label"], stored,
+                        {side:p["pairs"][row[side]-1] for side in ("red","blue")})
+        elif not p:
+            for i, row in enumerate(e["schedule"], 1):
+                if row["result"]:
+                    available[i, 1] = (i, f"Q{i}", row["result"], row)
+        ordered = [available.pop(tuple(ref)) for ref in e.get("recent", []) if tuple(ref) in available]
+        return (ordered + list(reversed(available.values())))[:4]
+
+    def display_snapshot(self, now, view):
+        state = self.snapshot(now, view == "control")
+        public = state["event"]
+        if not public or view not in ("field", "queue"):
+            return state
+        p = public["playoff"]
+        if view == "queue":
+            state["recent"] = []
+            for _, label, outcome, lineup in self.results(public):
+                details = summarize(public["game"], outcome["scores"]) if outcome["scores"] else {}
+                state["recent"].append(dict(label=label, **{
+                    side:dict(teams=lineup[side], total=outcome[side],
+                              points=[[r[0], r[-1]] for r in details.get(side, {}).get("breakdown", [])])
+                    for side in ("red", "blue")}))
+            return state
+        if self.match.stage != "idle" or not public["schedule"] or (p and not p["started"]):
+            return state
+        # Reconstruct the display from saved results, including after a reload.
+        # This never queues a match on the operator's console.
+        recent = self.results(public)
+        display = copy(self)
+        display.match = copy(self.match)
+        display.match.game = public["game"]
+        if recent and recent[0][2]["scores"]:
+            display.number, _, stored, _ = recent[0]
+            display.match.scores = stored["scores"]
+            display.match.stage = "results"
+            display.editing = True
+            if not p:
+                schedule = self.event["schedule"].copy()
+                schedule[display.number-1] = dict(schedule[display.number-1], result=None)
+                display.event = dict(self.event, schedule=schedule)
+        else:
+            display.number = (next((m["key"] for m in p["rows"] if m["ready"]), None) if p else
+                              next((i for i,m in enumerate(public["schedule"], 1) if not m["result"]), None))
+            if not display.number:
+                return state
+            display.match.stage = "preview"
+        projected = display.snapshot(now, False)
+        projected["event"] = public
+        projected["held"] = bool(display.editing)
+        return projected
 
     def snapshot(self, now, control):
         state = self.match.snapshot(now, control)
@@ -187,6 +262,12 @@ class Tournament:
             robots = e["robots"]
             schedule = e["schedule"]
             table = rankings(robots, schedule)
+            if not control:
+                ratings = offensive_ratings(tuple((*row[side], row["result"][side])
+                    for row in schedule if row["result"] for side in ("red", "blue")))
+                for entry in table:
+                    n = entry["number"]
+                    entry["opr"] = ratings[n] if n < len(ratings) else 0
             # Never expose draft assignments or unpublished scores in event views.
             public = {k:e[k] for k in ("uid","game","name","test","date")}
             public["robots"] = robots if control else [

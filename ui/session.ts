@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 
-export const field = location.pathname.startsWith("/field");
+export const displays = {
+  info: "Info",
+  field: "Field",
+  pit: "Pit",
+  queue: "Queueing",
+};
+const route = location.pathname.split("/")[1] as keyof typeof displays;
+export const display = Object.hasOwn(displays, route) ? route : null;
 type Score = {
   values: Record<string, number>;
   total: number;
@@ -29,6 +36,7 @@ export type Rank = {
   normalized_rp: number;
   matches_played: number;
   total_score: number;
+  opr: number;
 };
 export type EventInfo = {
   uid: string;
@@ -93,6 +101,11 @@ export type Tournament = EventInfo & {
   };
 };
 export type State = {
+  held?: boolean;
+  recent?: (Record<
+    "red" | "blue",
+    { teams: number[]; total: number; points: [string, number][] }
+  > & { label: string })[];
   resultAnimations: boolean;
   saved: (EventInfo & { archived: boolean })[];
   folder?: { path: string; fixed: boolean; default: boolean };
@@ -137,7 +150,7 @@ export function useSession() {
       received = 0;
     function connect() {
       const ws = new WebSocket(
-        "ws://" + location.host + "/ws/" + (field ? "field" : "control"),
+        "ws://" + location.host + "/ws/" + (display ?? "control"),
       );
       socket.current = ws;
       ws.onmessage = (e) => {

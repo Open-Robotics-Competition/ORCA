@@ -4,7 +4,7 @@ Offline tournament server for ORC robotics events. This repository is independen
 
 List supported games in `games/seasons.json` with the current season first. The first entry sets the default game and appears first in standalone match selection. After changing the list, rebuild the UI and restart the server. Saved events retain their selected game.
 
-On automatic field displays, Post results plays the outcome GIF once before showing the score breakdown. The **Animation** toggle beside **Field display** controls playback for all displays and defaults to on when the server starts. Turning it off skips straight to the breakdown, including during playback.
+On the field display and automatic info displays, Post results plays the outcome GIF once before showing the score breakdown. The **Animation** toggle beside **Displays** controls playback for all displays and defaults to on when the server starts. Turning it off skips straight to the breakdown, including during playback.
 
 OVERLOAD and LIFTOFF share the 7.2-second Overload animations. To add a game's own set, put the GIFs in `public` and map the game to its red, blue and tie filenames and durations in milliseconds in `ui/resultAnimation.ts`.
 
@@ -25,7 +25,7 @@ The development workspace already has a virtual environment and compiled client.
 .\.venv\Scripts\python.exe run_tournament_manager.py
 ```
 
-Open [control](http://localhost:8000/control) and [field](http://localhost:8000/field) in separate tabs. Use Ctrl+C in the terminal to stop. Append `--port 8080` to change the port.
+Open [control](http://localhost:8000/control) and use **Displays** to open a read-only view in a separate tab. Use Ctrl+C in the terminal to stop. Append `--port 8080` to change the port.
 
 For devices on a trusted private network run
 
@@ -33,17 +33,26 @@ For devices on a trusted private network run
 .\.venv\Scripts\python.exe run_tournament_manager.py --lan
 ```
 
-Use the network URL printed by the launcher with /field or /control. Remote control tabs require the code printed at startup. Multiple controls can score concurrently. If Windows asks about firewall access, restrict it to the intended private network. This development server uses plain HTTP and a single process. Keep it off public networks.
+| Display | Behavior |
+| --- | --- |
+| [Info](http://localhost:8000/info) | The original audience display. Automatic follows tournament phases and switches to match coverage. Use the selector to pin a view. |
+| [Field](http://localhost:8000/field) | Shows the season logo between phases, previews the first match, follows match play, then holds the saved breakdown until the next match or phase. |
+| [Pit](http://localhost:8000/pit) | Follows inspection, schedule and rankings, final qualification standings, alliance selection, bracket and podium without match interruptions. |
+| [Queueing](http://localhost:8000/queue) | Shows up to four upcoming matches with the active match on the right and the next one on deck, plus the last four saved results. Follows Pit outside match phases. |
+
+Standalone rankings show average alliance score across counted qualifications. [Offensive Power Rating (OPR)](https://blog.thebluealliance.com/2017/10/05/the-math-behind-opr-an-introduction/) estimates each robot's contribution by fitting pairs to saved alliance scores, including surrogate appearances. Robots that always play together split their estimated contribution equally.
+
+Use the network URLs printed by the launcher. Remote control tabs require the code printed at startup. Multiple controls can score concurrently. If Windows asks about firewall access, restrict it to the intended private network. This development server uses plain HTTP and a single process. Keep it off public networks.
 
 ## Qualifications
 
 1. From Home choose **Create event** or **Create test event**. Each event has a local unique key. The optional Event ID is reserved for future remote synchronization. The date defaults to today on the control device.
    Test events generate the requested number of robots. Each team draws a prefix from `test_teams.txt` (50%), a 2–5 digit number (35%), or five random letters and digits (15%). Keep one 3–5 letter uppercase word per line in the file. Each team has a 30% chance of entering two or three robots, subject to the remaining roster space. Each robot gets a distinct digit within its team, so HAWK-7 belongs to Team HAWK and is named HAWK Robot 7.
 2. Enter a robot as SPACE-1, a team name of up to 30 characters and a robot name of up to 15. Each Team ID uses one to five uppercase ASCII letters or digits, a hyphen and one digit. Multiple robots can share the team portion and team name. Paste a roster as three tab-separated columns without headers. The roster order breaks ranking ties after normalized RP and total score.
-3. Update inspection status per robot. Pending, Passed, Failed and Reinspection appear live on control displays and the field team list. Only robots marked Passed enter a newly generated schedule. At least four must pass. Inspection changes clear any pending draft and leave finalized assignments intact. Generated test robots start as Passed.
-4. Generate a standard or round-robin schedule. Only aggregate statistics appear before finalization. Roster edits invalidate the draft. Finalization locks roster assignments and reveals the schedule. The field stays on the team list until then.
+3. Update inspection status per robot. Pending, Passed, Failed and Reinspection appear live on control displays and the info and pit team lists. Only robots marked Passed enter a newly generated schedule. At least four must pass. Inspection changes clear any pending draft and leave finalized assignments intact. Generated test robots start as Passed.
+4. Generate a standard or round-robin schedule. Only aggregate statistics appear before finalization. Roster edits invalidate the draft. Finalization locks roster assignments and reveals the schedule. The automatic info display stays on the team list until then.
 5. Run a qualification, then review scores. **Post results** shows provisional rank changes. **Save result** commits the result and returns to the schedule. Editing a saved result opens review directly. Discard preserves the previous result. Test events support simulation of the current match or all unplayed qualifications.
-6. Close the event to return to Home on every control. Resume a saved event or archive it under Manage saved events. Archiving is reversible. Sidebar pinning is saved per browser. Each field tab can independently select available views in the upper left.
+6. Close the event to return to Home on every control. Resume a saved event or archive it under Manage saved events. Archiving is reversible. Sidebar pinning is saved per browser. Each info tab can independently select available views in the upper left.
 
 ## Alliance selection and playoffs
 
@@ -51,7 +60,7 @@ Use the network URL printed by the launcher with /field or /control. Remote cont
 2. The top unassigned robot captains the next alliance. **Accept** pairs the selected robot with that captain. **Decline** prevents further invitations but preserves captain eligibility. If every remaining partner has declined, the system pairs the remaining robots in rank order. **Undo** reverses the triggering decision and its automatic placements. **Drop** removes a robot from consideration. Cancel selection to return to qualifications. **Finalize alliances** opens bracket configuration. Choose **Cancel** to return to selection with all picks intact.
 3. Compare single and double elimination in the live bracket preview. Choose a one-match final or the extended format. Single elimination offers best of three and, with at least four alliances, an optional third-place match. Otherwise semifinal losers share third place. In double elimination, a reset gives the upper bracket winner a second chance if the lower bracket winner takes F1. Byes advance automatically.
 4. **Start bracket** immediately locks qualification results, alliance selections and bracket settings. Run any ready match. A tie creates a replay of that match alone. For example, SF1 becomes SF1-1 and the replay is SF1-2. Expand History to review previous scores. Edit the latest score until a dependent match has been played. Test events can simulate the remaining bracket.
-5. Automatic field tabs stay on alliance selection while the organizer previews formats on the control display. **Start bracket** makes the bracket available on field tabs. Automatic tabs then follow the bracket, matches and podium. The view selector can keep an individual tab on any available screen.
+5. Automatic info tabs stay on alliance selection while the organizer previews formats on the control display. **Start bracket** makes the bracket available on info tabs. Automatic tabs then follow the bracket, matches and podium. The view selector can keep an individual tab on any available screen.
 6. **Event results** opens when all placements are known. **Finalize event** locks results until **Reopen event**. Publish results and Save results are placeholders. Local saves and **Export event** work independently and include playoff decisions, settings, scores and replays.
 
 ## Persistence and transfers
@@ -66,10 +75,10 @@ Use Export event between matches for a versioned JSON copy. Import creates a sep
 
 ## Standalone practice
 
-1. Choose Standalone test match, then LIFTOFF or OVERLOAD. Open as many field and control tabs as needed.
-2. On each field display, hover over the top left to reveal the view selector and sound button. Select Sound off to enable match cues in that window. Sound starts off on each page load. Fullscreen is at the top right.
+1. Choose Standalone test match, then LIFTOFF or OVERLOAD. Open as many info, field and control tabs as needed.
+2. Hover over the top left on info or field displays for sound controls. Info also has a view selector. Select Sound off to enable match cues in that window. Sound starts off on each page load. Fullscreen is at the top right.
 3. Start the countdown, score with the buttons or type counts and press Enter. Flip changes just the local control layout.
-4. Wait two minutes or choose End match. Simulate current match replaces scores and jumps to review. Scores are hidden from the field during review.
+4. Wait two minutes or choose End match. Simulate current match replaces scores and jumps to review. Scores are hidden from audience displays during review.
 5. Post results, edit if needed, then Finish test to discard the temporary match. Reset clears the scores and returns to preview.
 
 The practice session survives browser refreshes and closed tabs. It is held in memory and ends on server shutdown. Practice never changes event standings. Solo is deferred to a separate project.
@@ -80,7 +89,7 @@ After installing the development dependencies below, run `.\build_app.ps1` from 
 
 The default output is `..\release\TournamentManager\TournamentManager.exe`. Distribute the entire TournamentManager folder together. Event databases stay outside the release.
 
-Double-click `TournamentManager.exe` on a trusted private event network. The standalone app enables LAN access by default and prints control and field links for each address. Use the recommended Wi-Fi links on other devices connected to that network. Remote controls require the printed pairing code. Field displays are read-only and require no code. Run `.\TournamentManager.exe --no-lan` for local-only access or use `--port 8080` to change the port. The target computer does not need Python or Node.js.
+Double-click `TournamentManager.exe` on a trusted private event network. The standalone app enables LAN access by default and prints control and all four display links for each address. Use the recommended Wi-Fi links on other devices connected to that network. Remote controls require the printed pairing code. Audience displays are read-only and require no code. Run `.\TournamentManager.exe --no-lan` for local-only access or use `--port 8080` to change the port. The target computer does not need Python or Node.js.
 
 The script refuses to overwrite a release. Use `.\build_app.ps1 -OutputDirectory ..\release-next` for another build. Use `-Python` to specify an interpreter other than `.venv\Scripts\python.exe`.
 

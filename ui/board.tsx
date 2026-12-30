@@ -108,6 +108,12 @@ export function Board({ e, view }: { e: Tournament; view: string }) {
             <span>Rank</span>
             <span>Team</span>
             <span>W/L</span>
+            {view === "Rankings" && (
+              <>
+                <span>Avg score</span>
+                <span>OPR</span>
+              </>
+            )}
             <span>RP</span>
           </div>
           <WindowRows
@@ -136,6 +142,14 @@ export function Board({ e, view }: { e: Tournament; view: string }) {
                       {r.ties > 0 && `-${r.ties}`}
                     </span>
                   </span>
+                  {view === "Rankings" && (
+                    <>
+                      <span>
+                        {(r.total_score / r.matches_played).toFixed(2)}
+                      </span>
+                      <span>{r.opr.toFixed(2)}</span>
+                    </>
+                  )}
                   <span>{r.normalized_rp.toFixed(2)}</span>
                 </div>
               );

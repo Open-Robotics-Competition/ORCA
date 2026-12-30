@@ -384,6 +384,13 @@
 .standing :is(.board-head, .board-row) {
   grid-template-columns: 15% 49% 18% 18%;
 }
+.board:not(.split) .standing :is(.board-head, .board-row) {
+  grid-template-columns: 9% 35% 14% 16% 14% 12%;
+}
+.board:not(.split) .standing :is(.board-head, .board-row) > span:nth-child(n+4) {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
 .ranking-team {
   container-type: inline-size;
   line-height: 1.1;

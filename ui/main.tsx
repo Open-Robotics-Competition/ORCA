@@ -9,10 +9,12 @@ import { Workspace } from "./events";
 import { outcome, useResultAnimation } from "./resultAnimation";
 import games from "../games/seasons.json";
 import { Board } from "./board";
+import { Queue, inMatchPhase } from "./queue";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  field,
+  display,
+  displays,
   useSession,
   useCues,
   type State,
@@ -23,7 +25,8 @@ import {
 import "./style.css";
 import "./events.css";
 
-document.title = "ORCA · " + (field ? "Field display" : "Match control");
+document.title =
+  "ORCA · " + (display ? displays[display] + " display" : "Match control");
 const sides = ["red", "blue"];
 const logo = (game: string) => (
   <img
@@ -405,15 +408,24 @@ function Audience({
   if (e?.playoff) choices.push(selectionPage);
   if (e?.playoff?.started) choices.push(bracketPage);
   if (e?.playoff?.podium) choices.push(resultsPage);
-  const selected = choices.includes(view) ? view : "Automatic";
+  const selected =
+    display === "info" && choices.includes(view) ? view : "Automatic";
+  const overview = display === "pit" || display === "queue";
   const board =
-    selected === "Automatic" && e?.playoff
-      ? e.playoff.started
-        ? phase(e.playoff)
-        : selectionPage
-      : selected;
-  const stage =
-    selected === "Match preview"
+    selected !== "Automatic"
+      ? selected
+      : e?.playoff
+        ? e.playoff.started
+          ? phase(e.playoff)
+          : selectionPage
+        : !e?.schedule.length
+          ? "Team list"
+          : e.schedule.every((m) => m.result)
+            ? "Rankings"
+            : "Schedule & rankings";
+  const stage = overview
+    ? "idle"
+    : selected === "Match preview"
       ? "preview"
       : selected === "Automatic"
         ? s.stage
@@ -421,26 +433,34 @@ function Audience({
   const { animation, skip } = useResultAnimation(s, stage);
   return (
     <div className={"audience " + stage}>
-      <div className="selector">
-        <select
-          aria-label="Display view"
-          value={selected}
-          onChange={(e) => setView(e.target.value)}
-        >
-          {choices.map((x) => (
-            <option key={x}>{x}</option>
-          ))}
-        </select>
-        <button onClick={sound.toggle}>{sound.label}</button>
-      </div>
-      {stage === "idle" && e ? (
+      {!overview && (
+        <div className="selector">
+          {display === "info" && (
+            <select
+              aria-label="Display view"
+              value={selected}
+              onChange={(e) => setView(e.target.value)}
+            >
+              {choices.map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+          )}
+          <button onClick={sound.toggle}>{sound.label}</button>
+        </div>
+      )}
+      {display === "field" && stage === "idle" ? (
+        <div className="no-queue">
+          {logo(games[0])}
+          NO MATCHES QUEUED
+        </div>
+      ) : display === "queue" && e && inMatchPhase(s, e) ? (
+        <Queue s={s} e={e} />
+      ) : stage === "idle" && e ? (
         [selectionPage, bracketPage, resultsPage].includes(board) ? (
           <PlayoffBoard e={e} view={board} />
         ) : (
-          <Board
-            e={e}
-            view={selected === "Automatic" ? "Schedule & rankings" : selected}
-          />
+          <Board e={e} view={board} />
         )
       ) : stage === "idle" ? (
         <div className="standby">
@@ -565,7 +585,7 @@ function App() {
   );
   return (
     <>
-      {field ? (
+      {display ? (
         <nav className="tools">{fullscreen}</nav>
       ) : (
         <nav>
@@ -582,9 +602,27 @@ function App() {
           >
             Animation {state?.resultAnimations === false ? "off" : "on"}
           </button>
-          <a href="/field" target="_blank" rel="noopener">
-            Field display ↗
-          </a>
+          <details
+            className="display-links"
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget))
+                event.currentTarget.open = false;
+            }}
+          >
+            <summary>Displays</summary>
+            <div>
+              {Object.entries(displays).map(([route, title]) => (
+                <a
+                  key={route}
+                  href={"/" + route}
+                  target="_blank"
+                  rel="noopener"
+                >
+                  {title} display ↗
+                </a>
+              ))}
+            </div>
+          </details>
           {fullscreen}
         </nav>
       )}
@@ -609,7 +647,7 @@ function App() {
             </div>
           )}
           {state &&
-            (field ? (
+            (display ? (
               <Audience
                 s={state}
                 timer={timer}

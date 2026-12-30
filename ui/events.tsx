@@ -561,7 +561,7 @@ function Generate({ e, send }: EventProps) {
       <p>
         {e.robots.filter((r) => r.status === "Passed").length} of{" "}
         {e.robots.length} robots passed inspection and will be scheduled · Match
-        assignments stay hidden until finalization. The field continues to show
+        assignments stay hidden until finalization. The info display continues to show
         the roster.
       </p>
       <form

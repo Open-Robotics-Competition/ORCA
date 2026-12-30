@@ -51,7 +51,7 @@ export function useResultAnimation(s: State, stage: string) {
   useLayoutEffect(() => {
     const posted = previous.current === "calculating" && s.stage === "results";
     previous.current = s.stage;
-    if (!posted || !clip) return;
+    if (!posted || !clip || s.held) return;
     let url: string | undefined;
     let cancelled = false;
     setAnimation({ src: clip.src });

@@ -12,23 +12,23 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
 
-def check_animation(field, clip=None):
-    image = field.locator(".result-animation")
+def check_animation(info, clip=None):
+    image = info.locator(".result-animation")
     expect(image).to_have_attribute("src", re.compile("^blob:"))
     if clip:
         expect(image).to_have_attribute("data-clip", f"/Overload_{clip}.gif")
-    expect(field.locator(".audience")).to_have_css("background-color", "rgb(18, 20, 25)")
-    expect(field.locator(".breakdown")).to_have_count(0)
-    field.wait_for_function("document.querySelector('.result-animation')?.naturalWidth === 1536")
-    expect(field.locator(".breakdown")).to_have_count(2, timeout=11000)
+    expect(info.locator(".audience")).to_have_css("background-color", "rgb(18, 20, 25)")
+    expect(info.locator(".breakdown")).to_have_count(0)
+    info.wait_for_function("document.querySelector('.result-animation')?.naturalWidth === 1536")
+    expect(info.locator(".breakdown")).to_have_count(2, timeout=11000)
     expect(image).to_have_count(0)
 
 
-def check_score_positions(field, red_fraction):
+def check_score_positions(info, red_fraction):
     for side, fraction in (("red", red_fraction), ("blue", 1 - red_fraction)):
-        box = field.locator(f".{side} strong").bounding_box()
+        box = info.locator(f".{side} strong").bounding_box()
         center = box["x"] + box["width"] / 2
-        assert abs(center - field.viewport_size["width"] * fraction) < 1
+        assert abs(center - info.viewport_size["width"] * fraction) < 1
 
 
 def check_scrolling_rows(rows):
@@ -53,16 +53,21 @@ def click_without_dialog(page, name):
     assert not dialogs, dialogs
 
 
-def check_playoffs(a, field, double, names):
+def check_playoffs(a, info, double, names, screens=None):
     def click(name):
         a.get_by_role("button",name=name,exact=True).first.click()
 
-    field.set_viewport_size({"width": 960, "height": 540})
+    info.set_viewport_size({"width": 960, "height": 540})
     click("Match schedule")
     expect(a.get_by_role("button", name="Alliance selection", exact=True)).to_have_count(0)
     click("Begin Alliance Selection")
-    expect(field.locator(".draft-board")).to_be_visible()
-    members = field.locator(".draft-board .bracket-robot")
+    expect(info.locator(".draft-board")).to_be_visible()
+    if screens:
+        field, pit, queue = screens
+        expect(field.locator(".no-queue")).to_be_visible()
+        for page in (pit, queue):
+            expect(page.locator(".draft-board")).to_be_visible()
+    members = info.locator(".draft-board .bracket-robot")
     expect(members).to_have_count(1)
     click("Decline")
     expect(a.get_by_text("Declined",exact=True)).to_be_visible()
@@ -90,7 +95,7 @@ def check_playoffs(a, field, double, names):
             expect(a.locator(".seed-list > div")).to_have_count(7)
             click("Undo")
             click("Play solo")
-            expect(field.locator(".draft-board")).to_contain_text("SOLO")
+            expect(info.locator(".draft-board")).to_contain_text("SOLO")
             click("Undo")
             expect(a.get_by_text("Play solo")).to_be_visible()
             click("Undo")
@@ -100,7 +105,7 @@ def check_playoffs(a, field, double, names):
             expect(a.get_by_text(f"Selecting for A{i+2}",exact=False)).to_be_visible()
         if i==2:
             expect(members).to_have_count(7)
-            field.screenshot(path="test-results/alliances.png")
+            info.screenshot(path="test-results/alliances.png")
             a.screenshot(path="test-results/selection.png")
     robots = 14 if double else 16
     expect(members).to_have_count(robots)
@@ -108,7 +113,7 @@ def check_playoffs(a, field, double, names):
         team_id, robot, team = member.locator("text").all_text_contents()
         assert (team, robot) == names[team_id]
         assert member.evaluate("g => g.getBBox().width <= 478 && g.getBBox().height < 59")
-    field.screenshot(path="test-results/alliances-full.png")
+    info.screenshot(path="test-results/alliances-full.png")
     click_without_dialog(a, "Finalize alliances")
     heading = a.locator(".bracket > text").first
     expect(heading).to_have_text(f"BRACKET PREVIEW - {8 if double else 9} MATCHES")
@@ -122,9 +127,9 @@ def check_playoffs(a, field, double, names):
         a.get_by_label("Third place").select_option("1")
         expect(heading).to_have_text("BRACKET PREVIEW - 10 MATCHES")
         expect(a.locator(".bracket")).to_contain_text("P3")
-    expect(field.locator(".draft-board")).to_be_visible()
-    expect(field.locator(".bracket")).to_have_count(0)
-    expect(field.get_by_label("Display view")).not_to_contain_text("Elimination bracket")
+    expect(info.locator(".draft-board")).to_be_visible()
+    expect(info.locator(".bracket")).to_have_count(0)
+    expect(info.get_by_label("Display view")).not_to_contain_text("Elimination bracket")
     a.screenshot(path="test-results/config.png")
     conditional = "F2" if double else "F3"
     expect(a.locator(".bracket .conditional-final > text").first).to_have_text(conditional)
@@ -136,19 +141,19 @@ def check_playoffs(a, field, double, names):
     click_without_dialog(a, "Finalize alliances")
     expect(heading).to_have_text(f"BRACKET PREVIEW - {13 if double else 10} MATCHES")
     click_without_dialog(a, "Start bracket")
-    expect(field.locator(".bracket")).to_contain_text("ELIMINATION BRACKET")
-    expect(field.locator(".bracket .conditional-final > text").first).to_have_text(conditional)
+    expect(info.locator(".bracket")).to_contain_text("ELIMINATION BRACKET")
+    expect(info.locator(".bracket .conditional-final > text").first).to_have_text(conditional)
     expect(a.locator("tr.conditional-final td").first).to_have_text(conditional)
     if double:
-        lower = field.locator(".bracket").get_by_text("M11", exact=True)
-        previous = field.locator(".bracket").get_by_text("M9", exact=True)
+        lower = info.locator(".bracket").get_by_text("M11", exact=True)
+        previous = info.locator(".bracket").get_by_text("M9", exact=True)
         assert lower.bounding_box()["y"] < previous.bounding_box()["y"]
     expect(a.get_by_role("button", name="Cancel", exact=True)).to_have_count(0)
-    entries = field.locator(".bracket-robot")
+    entries = info.locator(".bracket-robot")
     expect(entries).to_have_count(robots)
-    expect(field.locator(".bracket")).not_to_contain_text("BYE")
-    field.evaluate("document.fonts.ready")
-    field.screenshot(path="test-results/bracket-names.png")
+    expect(info.locator(".bracket")).not_to_contain_text("BYE")
+    info.evaluate("document.fonts.ready")
+    info.screenshot(path="test-results/bracket-names.png")
     for entry in entries.all():
         team_id, robot, team = entry.locator("text").all_text_contents()
         assert (team, robot) == names[team_id]
@@ -158,55 +163,65 @@ def check_playoffs(a, field, double, names):
                    name.y + name.height <= team.y + 1 && g.getBBox().height < 59;
         }""")
     key = "M1" if double else "QF1"
+    if screens:
+        expect(field.locator(".preview .match-id")).to_have_text(key)
+        expect(pit.locator(".bracket")).to_be_visible()
+        expect(queue.locator(".queue-title").last).to_have_text(key+"ON DECK")
     click("Run")
-    expect(field.locator(".match-id")).to_have_text(key)
+    expect(info.locator(".match-id")).to_have_text(key)
     headings = ["Alliance 4", "Alliance 5"] if double else ["Alliance 1", "Alliance 8"]
-    expect(field.locator(".preview .alliance-heading")).to_have_text(headings)
+    expect(info.locator(".preview .alliance-heading")).to_have_text(headings)
     destinations = ["MATCH 5", "MATCH 7"] if double else ["MATCH SF1", "ELIMINATED"]
-    expect(field.locator(".progression span:last-child")).to_have_text(destinations)
-    logo = field.locator(".preview .logo").bounding_box()
-    assert logo["y"] + logo["height"] < field.locator(".progression").bounding_box()["y"]
-    expect(field.locator(".record,.badges")).to_have_count(0)
-    field.screenshot(path="test-results/elim-preview.png")
+    expect(info.locator(".progression span:last-child")).to_have_text(destinations)
+    logo = info.locator(".preview .logo").bounding_box()
+    assert logo["y"] + logo["height"] < info.locator(".progression").bounding_box()["y"]
+    expect(info.locator(".record,.badges")).to_have_count(0)
+    info.screenshot(path="test-results/elim-preview.png")
     click("Start match")
-    expect(field.locator(".elim-live")).to_have_text(headings)
-    expect(field.locator(".progression")).to_have_count(0)
+    expect(info.locator(".elim-live")).to_have_text(headings)
+    expect(info.locator(".progression")).to_have_count(0)
     click("End match")
-    expect(field.locator(".calculating .alliance-heading")).to_have_text(headings)
-    field.screenshot(path="test-results/elim-calculating.png")
+    expect(info.locator(".calculating .alliance-heading")).to_have_text(headings)
+    info.screenshot(path="test-results/elim-calculating.png")
     click("Post results")
-    check_animation(field, "Tie")
-    expect(field.locator(".winner")).to_have_text("TIE!")
-    expect(field.locator(".results .alliance-heading")).to_have_text(headings)
-    for status in field.locator(".alliance-status").all():
+    check_animation(info, "Tie")
+    expect(info.locator(".winner")).to_have_text("TIE!")
+    expect(info.locator(".results .alliance-heading")).to_have_text(headings)
+    for status in info.locator(".alliance-status").all():
         expect(status).to_have_css("color", "rgb(255, 255, 255)")
         heading = status.locator("..").locator(".alliance-heading").bounding_box()
         box = status.bounding_box()
         for prop in ("x", "width", "height"):
             assert abs(box[prop] - heading[prop]) < 1
-    for card in field.locator(".elim-rank").all():
+    for card in info.locator(".elim-rank").all():
         expect(card).to_have_text(re.compile(r"^\S+$"))
         expect(card).to_have_css("justify-items", "center")
-    expect(field.locator(".alliance-status")).to_have_text(["MATCH " + key.removeprefix("M") + "-2"] * 2)
-    expect(field.locator(".match-id")).to_have_text(key+"-1")
-    field.screenshot(path="test-results/replay.png")
+    expect(info.locator(".alliance-status")).to_have_text(["MATCH " + key.removeprefix("M") + "-2"] * 2)
+    expect(info.locator(".match-id")).to_have_text(key+"-1")
+    info.screenshot(path="test-results/replay.png")
     click("Save result")
+    if screens:
+        expect(field.locator(".results .match-id")).to_have_text(key+"-1")
+        expect(queue.locator(".recent-title").first).to_contain_text(key+"-1")
+        expect(queue.locator(".queue-title").last).to_have_text(key+"-2ON DECK")
+        expect(pit.locator(".bracket")).to_be_visible()
+        queue.screenshot(path="test-results/queue-playoffs.png")
     click("Run "+key+"-2")
-    expect(field.locator(".match-id")).to_have_text(key+"-2")
+    expect(info.locator(".match-id")).to_have_text(key+"-2")
     click("Simulate current match")
     click("Save result")
     click("Simulate non-finals")
     expect(a.get_by_text("Simulate non-finals", exact=True)).to_have_count(0)
     expect(a.locator("tr").filter(has=a.get_by_text("F1", exact=True)).get_by_text("Run")).to_be_enabled()
     click("Simulate remaining matches")
-    expect(field.locator(".podium")).to_be_visible()
-    field.screenshot(path="test-results/podium.png")
-    field.get_by_label("Display view").select_option("Elimination bracket")
-    expect(field.locator(".bracket")).to_be_visible()
-    expect(field.locator(".bracket .conditional-final")).to_have_count(0)
-    expect(field.locator(".bracket")).not_to_contain_text("N/A")
-    field.screenshot(path="test-results/"+("double" if double else "single")+".png")
-    field.get_by_label("Display view").select_option("Automatic")
+    expect(info.locator(".podium")).to_be_visible()
+    info.screenshot(path="test-results/podium.png")
+    info.get_by_label("Display view").select_option("Elimination bracket")
+    expect(info.locator(".bracket")).to_be_visible()
+    expect(info.locator(".bracket .conditional-final")).to_have_count(0)
+    expect(info.locator(".bracket")).not_to_contain_text("N/A")
+    info.screenshot(path="test-results/"+("double" if double else "single")+".png")
+    info.get_by_label("Display view").select_option("Automatic")
     click("Finalize event")
     expect(a.get_by_text("Reopen event")).to_be_visible()
     click("Reopen event")
@@ -217,87 +232,87 @@ def check(url, browser):
     viewport = {"width": 1280, "height": 800}
     a, b = [browser.new_page(viewport=viewport) for _ in range(2)]
     displays = browser.new_context(viewport=viewport)
-    field = displays.new_page()
+    info = displays.new_page()
     errors = []
-    for page in (a, b, field):
+    for page in (a, b, info):
         page.on("pageerror", lambda error: errors.append(str(error)))
-        page.goto(url + ("/field" if page == field else "/control"))
+        page.goto(url + ("/info" if page == info else "/control"))
     expect(a.get_by_role("status")).to_contain_text("(2)")
     a.screenshot(path="test-results/lobby.png")
-    expect(field.locator(".standby p")).to_have_text("Waiting for setup")
-    field.evaluate("document.fonts.ready")
+    expect(info.locator(".standby p")).to_have_text("Waiting for setup")
+    info.evaluate("document.fonts.ready")
     for width, height in [(1920, 939), (1280, 800)]:
-        field.set_viewport_size({"width": width, "height": height})
-        brand = field.locator(".standby .brand").bounding_box()
-        message = field.locator(".standby p").bounding_box()
+        info.set_viewport_size({"width": width, "height": height})
+        brand = info.locator(".standby .brand").bounding_box()
+        message = info.locator(".standby p").bounding_box()
         assert brand["y"] + brand["height"] < message["y"]
-    field.screenshot(path="test-results/standby.png")
+    info.screenshot(path="test-results/standby.png")
     expect(a.get_by_text("Sound off")).to_have_count(0)
-    selector = field.locator(".selector")
-    field.get_by_label("Display view").hover()
+    selector = info.locator(".selector")
+    info.get_by_label("Display view").hover()
     expect(selector).to_have_css("opacity", "1")
     selector.get_by_text("Sound off").click()
     expect(selector.get_by_text("Sound on")).to_be_visible()
-    field.mouse.move(640, 400)
+    info.mouse.move(640, 400)
     expect(selector).to_have_css("opacity", "0")
     other = displays.new_page()
-    other.goto(url + "/field")
+    other.goto(url + "/info")
     expect(other.get_by_text("Sound off")).to_have_count(1)
     other.close()
     selector.get_by_text("Sound on").click()
     expect(selector.get_by_text("Sound off")).to_be_visible()
-    field.mouse.move(640, 400)
+    info.mouse.move(640, 400)
     a.get_by_text("Standalone test match", exact=True).click()
     expect(a.locator(".cards button").first).to_contain_text("OVERLOAD")
     a.locator(".cards button").filter(has_text="LIFTOFF").click()
-    expect(field.locator(".preview")).to_be_visible()
-    expect(field.locator(".clock")).to_have_count(0)
+    expect(info.locator(".preview")).to_be_visible()
+    expect(info.locator(".clock")).to_have_count(0)
     b.get_by_text("Start match").click()
     expect(a.get_by_text("End match")).to_be_visible()
     a.get_by_label("Increase red Goals").click()
-    expect(field.locator(".red strong")).to_have_text("3")
+    expect(info.locator(".red strong")).to_have_text("3")
     a.screenshot(path="test-results/control.png")
     for width, height in [(1920, 939), (1280, 720), (1280, 800)]:
-        field.set_viewport_size({"width": width, "height": height})
-        clock = field.locator(".running .clock")
-        check_score_positions(field, 0.2)
+        info.set_viewport_size({"width": width, "height": height})
+        clock = info.locator(".running .clock")
+        check_score_positions(info, 0.2)
         box = clock.bounding_box()
         assert abs(box["width"] - width * .5) < 1
         assert abs(box["height"] - height * .34) < 1
         assert abs(box["y"] - height * .07) < 1
-        logo = field.locator(".running img").bounding_box()
+        logo = info.locator(".running img").bounding_box()
         assert logo["y"] + logo["height"] <= height
-    field.screenshot(path="test-results/field.png")
+    info.screenshot(path="test-results/info.png")
     b.close()
     expect(a.get_by_role("status")).to_have_count(0)
-    field.get_by_label("Display view").select_option("Match preview")
-    expect(field.locator(".preview")).to_be_visible()
-    expect(field.locator(".clock")).to_have_count(0)
-    field.get_by_label("Display view").select_option("Automatic")
-    expect(field.locator(".red strong")).to_have_text("3")
-    field.reload()
-    expect(field.locator(".red strong")).to_have_text("3")
+    info.get_by_label("Display view").select_option("Match preview")
+    expect(info.locator(".preview")).to_be_visible()
+    expect(info.locator(".clock")).to_have_count(0)
+    info.get_by_label("Display view").select_option("Automatic")
+    expect(info.locator(".red strong")).to_have_text("3")
+    info.reload()
+    expect(info.locator(".red strong")).to_have_text("3")
     a.get_by_text("End match").click()
-    expect(field.locator(".calculating-label")).to_have_text("CALCULATING SCORES")
+    expect(info.locator(".calculating-label")).to_have_text("CALCULATING SCORES")
     a.get_by_text("Post results").click()
-    check_animation(field, "Red_Wins")
-    expect(field.locator(".winner")).to_have_text("RED WINS!")
-    field.screenshot(path="test-results/result.png")
+    check_animation(info, "Red_Wins")
+    expect(info.locator(".winner")).to_have_text("RED WINS!")
+    info.screenshot(path="test-results/result.png")
     a.get_by_text("Finish test").click()
     a.get_by_text("Standalone test match", exact=True).click()
     a.locator(".cards button").filter(has_text="OVERLOAD").click()
-    expect(field.locator(".preview img")).to_have_attribute("alt", "OVERLOAD")
-    expect(field.locator(".identity .record")).to_have_text(["W/L0-0"] * 4)
+    expect(info.locator(".preview img")).to_have_attribute("alt", "OVERLOAD")
+    expect(info.locator(".identity .record")).to_have_text(["W/L0-0"] * 4)
     for width, height in [(1920, 939), (1280, 720), (1920, 1080)]:
-        field.set_viewport_size({"width": width, "height": height})
-        logo = field.locator(".preview img").bounding_box()
+        info.set_viewport_size({"width": width, "height": height})
+        logo = info.locator(".preview img").bounding_box()
         assert abs(logo["height"] - min(width * .31, height * .55)) < 1
         assert logo["y"] + logo["height"] <= height
-        red = field.locator(".red .teams").bounding_box()
-        blue = field.locator(".blue .teams").bounding_box()
+        red = info.locator(".red .teams").bounding_box()
+        blue = info.locator(".blue .teams").bounding_box()
         assert red["x"] + red["width"] < logo["x"]
         assert blue["x"] > logo["x"] + logo["width"]
-        field.screenshot(path=f"test-results/preview-{width}.png")
+        info.screenshot(path=f"test-results/preview-{width}.png")
     a.get_by_label("Scale 1 blue").click()
     expect(a.locator(".blue .total")).to_contain_text("15")
     for width, height in [(1768, 900), (1536, 723), (768, 1024), (1024, 768)]:
@@ -327,67 +342,74 @@ def check(url, browser):
                  for label in ("Scale 1", "Scale 2", "Scale 3", "Ground"))
     assert 36 <= blocks <= 56
     a.get_by_text("Post results").click()
-    check_animation(field)
+    check_animation(info)
     a.get_by_text("Finish test").click()
     a.get_by_text("Standalone test match", exact=True).click()
     a.locator(".cards button").filter(has_text="OVERLOAD").click()
-    expect(field.locator(".preview .teams small")).to_have_text(["NR"] * 4)
+    expect(info.locator(".preview .teams small")).to_have_text(["NR"] * 4)
     a.get_by_text("Start match").click()
-    expect(field.locator(".count")).to_have_text("1")
-    field.screenshot(path="test-results/countdown.png")
-    expect(field.locator(".running .clock")).to_be_visible()
-    field.screenshot(path="test-results/live.png")
+    expect(info.locator(".count")).to_have_text("1")
+    info.screenshot(path="test-results/countdown.png")
+    expect(info.locator(".running .clock")).to_be_visible()
+    info.screenshot(path="test-results/live.png")
     a.get_by_label("Scale 1 red").click()
     expect(a.locator(".red .total")).to_contain_text("15")
     a.get_by_label("Scale 2 blue").click()
     expect(a.locator(".blue .total")).to_contain_text("15")
     a.get_by_label("Increase red Scale 1").click()
-    expect(field.locator(".red strong")).to_have_text("19")
+    expect(info.locator(".red strong")).to_have_text("19")
     a.get_by_text("End match").click()
-    expect(field.locator(".calculating-label")).to_be_visible()
-    cards = field.locator(".calculating .identity")
+    expect(info.locator(".calculating-label")).to_be_visible()
+    cards = info.locator(".calculating .identity")
     expect(cards).to_have_count(4)
-    expect(field.locator(".alliance-heading")).to_have_count(0)
+    expect(info.locator(".alliance-heading")).to_have_count(0)
     expect(cards.locator(".record, small")).to_have_count(0)
     for card in cards.all():
         prefix, digit = card.locator("div").first.inner_text().split("-")
         expect(card.locator("span")).to_have_text([f"Team {prefix}", f"{prefix} Robot {digit}"])
-    assert cards.last.bounding_box()["y"] + cards.last.bounding_box()["height"] < field.locator(".calculating-label").bounding_box()["y"]
-    field.screenshot(path="test-results/calculating.png")
+    assert cards.last.bounding_box()["y"] + cards.last.bounding_box()["height"] < info.locator(".calculating-label").bounding_box()["y"]
+    info.screenshot(path="test-results/calculating.png")
     a.get_by_text("Post results").click()
-    check_animation(field, "Red_Wins")
-    expect(field.locator(".winner")).to_have_text("RED WINS!")
-    expect(field.locator(".owned")).to_have_count(2)
-    expect(field.locator(".results .blue strong")).to_have_text("15")
-    check_score_positions(field, 0.36)
-    field.screenshot(path="test-results/posted.png")
+    check_animation(info, "Red_Wins")
+    expect(info.locator(".winner")).to_have_text("RED WINS!")
+    expect(info.locator(".owned")).to_have_count(2)
+    expect(info.locator(".results .blue strong")).to_have_text("15")
+    check_score_positions(info, 0.36)
+    info.screenshot(path="test-results/posted.png")
     a.get_by_text("Edit scores").click()
     a.get_by_label("Increase blue Scale 2").click()
     a.get_by_label("Increase blue Scale 2").click()
     expect(a.locator(".blue .total")).to_contain_text("23")
     a.get_by_text("Post results").click()
-    check_animation(field, "Blue_Wins")
-    expect(field.locator(".winner")).to_have_text("BLUE WINS!")
+    check_animation(info, "Blue_Wins")
+    expect(info.locator(".winner")).to_have_text("BLUE WINS!")
     a.get_by_text("Animation on", exact=True).click()
     expect(a.get_by_text("Animation off", exact=True)).to_be_visible()
     a.get_by_text("Edit scores").click()
-    expect(field.locator(".calculating-label")).to_be_visible()
+    expect(info.locator(".calculating-label")).to_be_visible()
     a.get_by_text("Post results").click()
-    expect(field.locator(".breakdown")).to_have_count(2, timeout=2000)
+    expect(info.locator(".breakdown")).to_have_count(2, timeout=2000)
     a.get_by_text("Animation off", exact=True).click()
     expect(a.get_by_text("Animation on", exact=True)).to_be_visible()
     a.get_by_text("Finish test").click()
     a.set_viewport_size({"width": 1440, "height": 900})
-    field.set_viewport_size({"width":1280,"height":720})
+    info.set_viewport_size({"width":1280,"height":720})
     a.set_default_timeout(5000)
     a.get_by_text("Create test event", exact=True).click()
     expect(a.get_by_role("combobox", name="Game", exact=True)).to_have_value("OVERLOAD")
     a.get_by_role("combobox", name="Game", exact=True).select_option("LIFTOFF")
     a.get_by_role("button",name="Create test event").click()
-    expect(field.locator(".team-board")).to_be_visible()
-    expect(field.locator(".team-board h1")).to_have_text("Test event")
-    expect(field.locator(".roster-board b").first).to_have_css("color", "rgb(255, 255, 255)")
-    statuses = field.locator(".roster-board .inspection div")
+    expect(info.locator(".team-board")).to_be_visible()
+    expect(info.locator(".team-board h1")).to_have_text("Test event")
+    field, pit, queue = [displays.new_page() for _ in range(3)]
+    for page, route in ((field,"field"), (pit,"pit"), (queue,"queue")):
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(f"{url}/{route}")
+    expect(field.locator(".no-queue")).to_have_text("NO MATCHES QUEUED")
+    for page in (pit, queue):
+        expect(page.locator(".team-board")).to_be_visible()
+    expect(info.locator(".roster-board b").first).to_have_css("color", "rgb(255, 255, 255)")
+    statuses = info.locator(".roster-board .inspection div")
     expect(statuses.first).to_have_text("Passed")
     ids = a.locator("tbody tr td b").all_text_contents()
     assert len(set(ids)) == 16
@@ -396,7 +418,7 @@ def check(url, browser):
         expect(statuses.nth(index)).to_have_text(status)
     expect(a.get_by_label(f"Inspection {ids[0]}", exact=True)).to_have_value("Failed")
     a.screenshot(path="test-results/roster.png")
-    field.screenshot(path="test-results/teams.png")
+    info.screenshot(path="test-results/teams.png")
     # Nine long names guarantee at least one in the visible eight, regardless of rank.
     for i in range(9):
         row = a.locator("tbody tr").nth(i)
@@ -421,7 +443,7 @@ def check(url, browser):
     a.get_by_label("Iterations").fill("10")
     a.get_by_text("Generate",exact=True).click()
     expect(a.locator(".metrics")).to_be_visible()
-    expect(field.locator(".team-board")).to_be_visible()
+    expect(info.locator(".team-board")).to_be_visible()
     a.screenshot(path="test-results/generate.png")
     a.get_by_label("Iterations").fill("20000")
     a.get_by_text("Regenerate", exact=True).click()
@@ -432,12 +454,15 @@ def check(url, browser):
         return bar && bar.value > 0 && bar.value < bar.max;
     }""", timeout=5000)
     expect(a.get_by_text("Finalize schedule")).to_be_disabled()
-    expect(field.locator(".team-board")).to_be_visible()
+    expect(info.locator(".team-board")).to_be_visible()
     a.screenshot(path="test-results/generation-progress.png")
     expect(bar).to_have_count(0, timeout=20000)
     expect(a.get_by_text("Finalize schedule")).to_be_enabled()
     click_without_dialog(a, "Finalize schedule")
-    expect(field.locator(".split")).to_be_visible()
+    expect(info.locator(".split")).to_be_visible()
+    expect(field.locator(".preview .match-id")).to_have_text("Q1")
+    expect(pit.locator(".split")).to_be_visible()
+    expect(queue.locator(".queue-title").last).to_contain_text("ON DECK")
     assert a.get_by_text("Edit", exact=True).first.evaluate("""button => {
         const panel = button.closest(".scroll");
         const header = panel.querySelector("th:last-child").getBoundingClientRect();
@@ -448,29 +473,36 @@ def check(url, browser):
         panel.scrollTop = 0;
         return stack.includes(button) && stack[0].matches("th");
     }""")
-    check_scrolling_rows(field.locator(".split article:first-child .board-row"))
+    check_scrolling_rows(info.locator(".split article:first-child .board-row"))
     a.get_by_text("Run",exact=True).first.click()
-    expect(field.locator(".identity")).to_have_count(4)
-    expect(field.locator(".preview .teams small")).to_have_text(["NR"] * 4)
-    field.screenshot(path="test-results/qualification.png")
+    expect(info.locator(".identity")).to_have_count(4)
+    expect(info.locator(".preview .teams small")).to_have_text(["NR"] * 4)
+    expect(queue.locator(".queue-title").last).to_have_text("Q1ACTIVE")
+    expect(queue.locator(".queue-title").nth(2)).to_have_text("Q2ON DECK")
+    info.screenshot(path="test-results/qualification.png")
     a.get_by_text("Start match").click()
     a.get_by_text("End match").click()
-    expect(field.locator(".calculating-label")).to_be_visible()
+    expect(info.locator(".calculating-label")).to_be_visible()
     a.get_by_text("Simulate current match").click()
     a.get_by_text("Post results").click()
-    check_animation(field)
-    expect(field.locator(".rank-change")).to_have_count(4)
+    check_animation(info)
+    expect(info.locator(".rank-change")).to_have_count(4)
     expect(a.get_by_text("Simulate current match")).to_have_count(0)
-    ranks = field.locator(".rank-change > span:nth-child(2)").all_text_contents()
+    ranks = info.locator(".rank-change > span:nth-child(2)").all_text_contents()
     assert len(ranks) == 4 and all(rank.isdecimal() for rank in ranks)
-    field.screenshot(path="test-results/qualification-result.png")
+    info.screenshot(path="test-results/qualification-result.png")
+    expect(pit.locator(".split")).to_be_visible()
     a.get_by_text("Save result").click()
+    expect(queue.locator(".recent-title")).to_contain_text("Q1")
+    field.reload()
+    expect(field.locator(".results .match-id")).to_have_text("Q1")
+    queue.screenshot(path="test-results/queue.png")
     red, blue = map(int, a.locator("tbody tr").first.locator("td").nth(3).inner_text().split("–"))
     a.get_by_text("Run", exact=True).first.click()
-    expect(field.locator(".preview .teams small")).to_have_text(ranks)
+    expect(info.locator(".preview .teams small")).to_have_text(ranks)
     for side, score, other in [("red", red, blue), ("blue", blue, red)]:
         record = f"W/L{int(score > other)}-{int(score < other)}"
-        expect(field.locator(f".{side} .identity .record")).to_have_text([record] * 2)
+        expect(info.locator(f".{side} .identity .record")).to_have_text([record] * 2)
     a.get_by_text("Back", exact=True).click()
     a.get_by_text("Edit", exact=True).first.click()
     expect(a.get_by_text("Reset",exact=True)).to_have_count(0)
@@ -485,32 +517,35 @@ def check(url, browser):
     a.get_by_text("Post results").click()
     a.get_by_text("Save result").click()
     for view in ("Schedule & rankings", "Rankings"):
-        field.get_by_label("Display view").select_option(view)
-        records = field.locator(".ranking-record")
+        info.get_by_label("Display view").select_option(view)
+        records = info.locator(".ranking-record")
         expect(records.filter(has_text=re.compile(r"^\d+-\d+-1$"))).to_have_count(4)
         values = records.all_text_contents()
         assert any(value in ("1-0", "0-1") for value in values)
         assert len(set(records.locator("span:last-child").evaluate_all(
             "cells => cells.map(cell => cell.getBoundingClientRect().left)"
         ))) == 1
-    field.get_by_label("Display view").select_option("Automatic")
+    info.get_by_label("Display view").select_option("Automatic")
     a.get_by_text("Simulate remaining matches").click()
     expect(a.get_by_text("Qualifications complete")).to_be_visible()
-    expect(field.locator(".split")).to_be_visible()
+    expect(info.locator(".board:not(.split) .standing")).to_be_visible()
+    for page in (info, pit, queue):
+        expect(page.locator(".standing .board-head")).to_contain_text("OPR")
+    pit.screenshot(path="test-results/pit.png")
     a.screenshot(path="test-results/schedule.png")
-    field.screenshot(path="test-results/board.png")
-    team = field.locator(".ranking-team").first
+    info.screenshot(path="test-results/board.png")
+    team = info.locator(".ranking-team").first
     for view in ("Schedule & rankings", "Rankings"):
-        field.get_by_label("Display view").select_option(view)
-        expect(field.locator(".standing .board-head span").nth(1)).to_have_text("Team")
+        info.get_by_label("Display view").select_option(view)
+        expect(info.locator(".standing .board-head span").nth(1)).to_have_text("Team")
         identity, name, robot = team.inner_text().splitlines()
         assert (name, robot) == names[identity]
-        assert field.locator(".ranking-team").evaluate_all("""cells => cells.every(cell =>
+        assert info.locator(".ranking-team").evaluate_all("""cells => cells.every(cell =>
             cell.offsetHeight <= cell.parentElement.clientHeight &&
             cell.scrollWidth <= cell.clientWidth
         )""")
-    field.get_by_label("Display view").select_option("Automatic")
-    check_scrolling_rows(field.locator(".standing .board-row"))
+    info.get_by_label("Display view").select_option("Automatic")
+    check_scrolling_rows(info.locator(".standing .board-row"))
     with a.expect_download() as desktop:
         a.get_by_text("Desktop ZIP").click()
     with zipfile.ZipFile(desktop.value.path()) as archive:
@@ -519,13 +554,18 @@ def check(url, browser):
     expect(a.locator("tbody tr")).to_have_count(16)
     with a.expect_download() as download:
         a.get_by_text("Export event").click()
-    check_playoffs(a,field,False,names)
+    check_playoffs(a,info,False,names,(field,pit,queue))
+    for page in (pit, queue):
+        expect(page.locator(".podium")).to_be_visible()
+    expect(field.locator(".results .match-id")).to_have_text(re.compile("^F"))
+    for page in (field, pit, queue):
+        page.close()
     click_without_dialog(a, "Close event")
     a.get_by_text("Import event",exact=True).click()
     expect(a.get_by_role("combobox", name="Game", exact=True)).to_have_value("OVERLOAD")
     a.locator("input[accept='.json']").set_input_files(download.value.path())
     expect(a.get_by_text("Qualifications complete")).to_be_visible()
-    check_playoffs(a,field,True,names)
+    check_playoffs(a,info,True,names)
     a.get_by_text("Close event",exact=True).click()
     a.get_by_text("Manage saved events",exact=True).click()
     expect(a.locator(".folder-path")).to_contain_text("OpenRoboticsCompetition")
@@ -583,11 +623,11 @@ def check(url, browser):
     a.get_by_text("Run",exact=True).click()
     expect(a.get_by_text("Start match")).to_be_visible()
     expect(a.get_by_text("Simulate current match")).to_have_count(0)
-    expect(field.locator(".identity")).to_have_count(4)
-    field.screenshot(path="test-results/long-names.png")
-    for label in field.locator(".identity span").all():
+    expect(info.locator(".identity")).to_have_count(4)
+    info.screenshot(path="test-results/long-names.png")
+    for label in info.locator(".identity span").all():
         assert label.evaluate("el=>el.scrollHeight <= el.parentElement.clientHeight * 0.36 + 1")
-    for page in (a, field):
+    for page in (a, info):
         page.close()
     displays.close()
     assert not errors, errors

@@ -136,6 +136,12 @@ def restore(bundle):
     if data.get("playoff"):
         from playoffs import restore_playoff
         restore_playoff(event, data["playoff"])
+    if "recent" in data:
+        recent = data["recent"]
+        require(isinstance(recent, list) and len(recent) <= 4 and all(
+            isinstance(ref, list) and len(ref) == 2 and type(ref[0]) in (int, str)
+            and type(ref[1]) is int for ref in recent), "Invalid recent matches.")
+        event["recent"] = recent
     return event
 
 

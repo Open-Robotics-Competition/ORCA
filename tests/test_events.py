@@ -9,6 +9,7 @@ from pathlib import Path
 
 from events import TEST_WORDS, backup, desktop_zip, legacy, restore, roster, samples
 from qualification import generate
+from qualification.ratings import offensive_ratings
 from tournament import Tournament
 
 
@@ -94,6 +95,28 @@ class EventTests(unittest.TestCase):
             self.assertNotIn("non_surrogate_matches", json.dumps(event))
         self.assertNotIn("draft", backup(self.t.event)["event"])
         self.send("finalize")
+
+    def test_ratings(self):
+        self.assertEqual(offensive_ratings(((1,2,20),)), (0,10,10))
+        self.assertEqual(offensive_ratings(((1,2,28),(1,2,32),(1,3,40),(2,3,50))), (0,10,20,30))
+
+    def test_display_save_order(self):
+        self.setup_schedule()
+        preview = self.t.display_snapshot(0, "field")
+        self.assertEqual((preview["stage"], preview["number"]), ("preview", 1))
+        for n in (3, 1):
+            self.send("run", number=n)
+            self.send("simulate")
+            self.send("save")
+        self.start()
+        held = self.t.display_snapshot(0, "field")
+        self.assertEqual((held["stage"], held["number"]), ("results", 1))
+        self.assertEqual(self.t.match.stage, "idle")
+        self.assertIsNone(self.t.number)
+        recent = self.t.display_snapshot(0, "queue")["recent"]
+        self.assertEqual([m["label"] for m in recent], ["Q1", "Q3"])
+        self.assertTrue(recent[0]["blue"]["points"])
+        self.assertEqual(restore(backup(self.t.event))["recent"], [[1,1],[3,1]])
 
     def test_identifiers(self):
         r = dict(id="space-0", name="A"*15, team="B"*30)
