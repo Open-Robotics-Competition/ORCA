@@ -381,7 +381,7 @@ function TeamCard({
               <div>W/L</div>
               {record?.wins ?? 0}-{record?.losses ?? 0}
             </div>
-            <small>{robot.rank}</small>
+            <small>{record?.matches_played ? robot.rank : "NR"}</small>
           </>
         )}
       </div>

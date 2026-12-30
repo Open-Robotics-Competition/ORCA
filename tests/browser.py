@@ -323,7 +323,7 @@ def check(url, browser):
     a.get_by_text("Finish test").click()
     a.get_by_text("Standalone test match", exact=True).click()
     a.locator(".cards button").filter(has_text="OVERLOAD").click()
-    expect(field.locator(".preview .teams small")).to_have_text(["1", "2", "3", "4"])
+    expect(field.locator(".preview .teams small")).to_have_text(["NR"] * 4)
     a.get_by_text("Start match").click()
     expect(field.locator(".count")).to_have_text("1")
     field.screenshot(path="test-results/countdown.png")
@@ -443,6 +443,7 @@ def check(url, browser):
     check_scrolling_rows(field.locator(".split article:first-child .board-row"))
     a.get_by_text("Run",exact=True).first.click()
     expect(field.locator(".identity")).to_have_count(4)
+    expect(field.locator(".preview .teams small")).to_have_text(["NR"] * 4)
     field.screenshot(path="test-results/qualification.png")
     a.get_by_text("Start match").click()
     a.get_by_text("End match").click()
@@ -458,6 +459,7 @@ def check(url, browser):
     a.get_by_text("Save result").click()
     red, blue = map(int, a.locator("tbody tr").first.locator("td").nth(3).inner_text().split("–"))
     a.get_by_text("Run", exact=True).first.click()
+    expect(field.locator(".preview .teams small")).to_have_text(ranks)
     for side, score, other in [("red", red, blue), ("blue", blue, red)]:
         record = f"W/L{int(score > other)}-{int(score < other)}"
         expect(field.locator(f".{side} .identity .record")).to_have_text([record] * 2)
