@@ -203,6 +203,7 @@ def check_playoffs(a, info, double, names, screens=None):
     if screens:
         expect(field.locator(".results .match-id")).to_have_text(key+"-1")
         expect(queue.locator(".recent-title").first).to_contain_text(key+"-1")
+        expect(queue.locator(".recent-card").first.locator("svg")).to_have_count(0)
         expect(queue.locator(".queue-title").last).to_have_text(key+"-2ON DECK")
         expect(pit.locator(".bracket")).to_be_visible()
         queue.screenshot(path="test-results/queue-playoffs.png")
@@ -496,6 +497,9 @@ def check(url, browser):
     expect(pit.locator(".split")).to_be_visible()
     a.get_by_text("Save result").click()
     expect(queue.locator(".recent-title")).to_contain_text("Q1")
+    scores = list(map(int, queue.locator(".recent-side strong").all_text_contents()))
+    for i, row in enumerate(queue.locator(".recent-side").all()):
+        expect(row.locator("svg")).to_have_count(int(scores[i] > scores[1-i]))
     field.reload()
     expect(field.locator(".results .match-id")).to_have_text("Q1")
     queue.screenshot(path="test-results/queue.png")

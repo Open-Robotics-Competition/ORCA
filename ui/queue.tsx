@@ -112,12 +112,19 @@ export function Queue({ s, e }: { s: State; e: Tournament }) {
                       : "BLUE WINS"}
                 </span>
               </div>
-              {sides.map((side) => (
+              {sides.map((side, i) => (
                 <div key={side} className={"recent-side " + side}>
                   <b>
                     {m[side].teams.map((n) => e.robots[n - 1].id).join(" / ")}
                   </b>
-                  <strong>{m[side].total}</strong>
+                  <strong>
+                    {m[side].total > m[sides[1 - i]].total && (
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M6 2h12v2h5v2c0 4-2.6 7-6.6 7.5A6 6 0 0 1 13 16v3h4v3H7v-3h4v-3a6 6 0 0 1-3.4-2.5C3.6 13 1 10 1 6V4h5zM6 6H3q0 3.5 3.4 5L6 9zm12 0v3l-.4 2Q21 9.5 21 6z" fillRule="evenodd" />
+                      </svg>
+                    )}
+                    {m[side].total}
+                  </strong>
                 </div>
               ))}
               <div className="recent-points">

@@ -171,7 +171,15 @@
   font-size: min(1.3vw, 2.5dvh);
 }
 .recent-side strong {
+  display: flex;
+  align-items: center;
+  gap: 0.45vw;
   font: min(2.1vw, 4dvh) Field;
+}
+.recent-side strong svg {
+  width: 0.78em;
+  height: 0.78em;
+  fill: var(--gold);
 }
 .recent-points {
   display: flex;
