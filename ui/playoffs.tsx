@@ -491,13 +491,16 @@ export function PlayoffBoard({
   e,
   view,
   onField,
+  onDeck,
 }: {
   e: Tournament;
   view: string;
   onField: number | string | null;
+  onDeck?: number | string;
 }) {
   if (view === selectionPage) return <SelectionBoard e={e} />;
-  if (view === bracketPage) return <Bracket e={e} onField={onField} />;
+  if (view === bracketPage)
+    return <Bracket e={e} onField={onField} onDeck={onDeck} />;
   return (
     <div className="podium">
       {[1, 0, 2].map((i) => (

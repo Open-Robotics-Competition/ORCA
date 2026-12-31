@@ -9,35 +9,41 @@ function rowClass(index: number) {
 
 function WindowRows({
   count,
-  pinned,
+  pinned = [],
   render,
 }: {
   count: number;
-  pinned?: number;
+  pinned?: number[];
   render: (i: number) => React.ReactNode;
 }) {
-  const fixed = count > 8 ? pinned : undefined;
-  const scrolling = fixed === undefined ? count : count - 1;
+  const fixed = count > 8 ? pinned : [];
+  const first = fixed.at(-1) ?? -1;
+  const scrolling = count - fixed.length;
+  const order = fixed.length
+    ? Array.from({ length: count }, (_, i) => (first + 1 + i) % count).filter(
+        (i) => !fixed.includes(i),
+      )
+    : undefined;
   const [start, set] = useState(0);
   useEffect(() => {
     set(0);
     if (count <= 8) return;
     const id = setInterval(() => set((i) => (i + 1) % scrolling), 3000);
     return () => clearInterval(id);
-  }, [count, fixed, scrolling]);
+  }, [count, first, scrolling]);
   return (
     <>
-      {fixed !== undefined && render(fixed)}
+      {fixed.map(render)}
       <div
         className="viewport"
-        style={fixed !== undefined ? { height: "70dvh" } : undefined}
+        style={{ height: (8 - fixed.length) * 10 + "dvh" }}
       >
         <div className={count > 8 ? "rolling" : ""} key={start}>
           {Array.from(
-            { length: Math.min(scrolling, fixed === undefined ? 9 : 8) },
+            { length: Math.min(scrolling, 9 - fixed.length) },
             (_, offset) => {
               const i = (start + offset) % scrolling;
-              return render(fixed === undefined ? i : (fixed + 1 + i) % count);
+              return render(order ? order[i] : i);
             },
           )}
         </div>
@@ -50,10 +56,12 @@ export function Board({
   e,
   view,
   onField,
+  onDeck,
 }: {
   e: Tournament;
   view: string;
   onField: number | string | null;
+  onDeck?: number | string;
 }) {
   const played = e.rankings.filter((r) => r.matches_played > 0);
   const mark = (
@@ -106,7 +114,9 @@ export function Board({
           </div>
           <WindowRows
             count={e.schedule.length}
-            pinned={typeof onField === "number" ? onField - 1 : undefined}
+            pinned={[onField, onDeck].flatMap((n) =>
+              typeof n === "number" ? [n - 1] : [],
+            )}
             render={(i) => {
               const m = e.schedule[i];
               const current = onField === i + 1;
@@ -115,6 +125,7 @@ export function Board({
                   className={rowClass(i) + " " + color(m)}
                   key={i}
                   aria-current={current || undefined}
+                  data-on-deck={onDeck === i + 1 || undefined}
                 >
                   <span>Q{i + 1}</span>
                   <span>{pair(e, m, "red")}</span>
@@ -122,9 +133,11 @@ export function Board({
                   <span>
                     {current
                       ? "ON FIELD"
-                      : m.result
-                        ? m.result.red + "–" + m.result.blue
-                        : "0-0"}
+                      : onDeck === i + 1
+                        ? "ON DECK"
+                        : m.result
+                          ? m.result.red + "–" + m.result.blue
+                          : "0-0"}
                   </span>
                 </div>
               );

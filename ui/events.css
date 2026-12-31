@@ -387,7 +387,10 @@
 .board:not(.split) .standing :is(.board-head, .board-row) {
   grid-template-columns: 9% 35% 14% 16% 14% 12%;
 }
-.board:not(.split) .standing :is(.board-head, .board-row) > span:nth-child(n+4) {
+.board:not(.split)
+  .standing
+  :is(.board-head, .board-row)
+  > span:nth-child(n + 4) {
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -565,21 +568,35 @@
 .board-row {
   margin-bottom: 1.6dvh;
 }
+.board-row[aria-current],
+.bracket [aria-current] {
+  --highlight: #45e2af;
+}
+.board-row[data-on-deck],
+.bracket [data-on-deck] {
+  --highlight: var(--gold);
+}
 .board-row[aria-current] {
   background: #163b36;
-  box-shadow: inset 0 0 0 0.35dvh #45e2af;
 }
-.board-row[aria-current] > span:first-child,
-.board-row[aria-current] > span:last-child {
-  color: #45e2af;
+.board-row[data-on-deck] {
+  background: #40371c;
 }
-.board-row[aria-current] > span:last-child {
+.board-row:is([aria-current], [data-on-deck]) {
+  box-shadow: inset 0 0 0 0.35dvh var(--highlight);
+}
+.board-row:is([aria-current], [data-on-deck])
+  > :is(span:first-child, span:last-child) {
+  color: var(--highlight);
+}
+.board-row:is([aria-current], [data-on-deck]) > span:last-child {
   font-size: min(2dvh, 1.1vw);
 }
-.bracket [aria-current] > rect {
-  stroke: #45e2af;
-  stroke-width: 8;
+.bracket :is([aria-current], [data-on-deck]) > rect {
+  paint-order: stroke fill;
+  stroke: var(--highlight);
+  stroke-width: 14;
 }
-.bracket [aria-current] > text:first-of-type {
-  fill: #45e2af;
+.bracket :is([aria-current], [data-on-deck]) > text:first-of-type {
+  fill: var(--highlight);
 }

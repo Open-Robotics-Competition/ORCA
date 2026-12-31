@@ -171,6 +171,8 @@ def check_playoffs(a, info, double, names, screens=None):
     expect(info.locator(".match-id")).to_have_text(key)
     if screens:
         expect(pit.locator(".bracket [aria-current] > text").first).to_have_text(key)
+        expect(pit.locator(".bracket [data-on-deck] > text").first).to_have_text("M2" if double else "QF2")
+        expect(pit.locator(".bracket [data-on-deck] > rect")).to_have_css("stroke", "rgb(255, 204, 0)")
         pit.screenshot(path="test-results/pit-bracket.png")
     headings = ["Alliance 4", "Alliance 5"] if double else ["Alliance 1", "Alliance 8"]
     expect(info.locator(".preview .alliance-heading")).to_have_text(headings)
@@ -212,6 +214,7 @@ def check_playoffs(a, info, double, names, screens=None):
         expect(queue.locator(".queue-title").last).to_have_text(key+"-2ON DECK")
         expect(pit.locator(".bracket")).to_be_visible()
         expect(pit.locator(".bracket [aria-current]")).to_have_count(0)
+        expect(pit.locator(".bracket [data-on-deck] > text").first).to_have_text(key+"-2")
         queue.screenshot(path="test-results/queue-playoffs.png")
     click("Run "+key+"-2")
     expect(info.locator(".match-id")).to_have_text(key+"-2")
@@ -493,6 +496,9 @@ def check(url, browser):
     current_row = pit.locator(".board-row[aria-current]")
     expect(current_row).to_contain_text("Q1")
     expect(current_row).to_contain_text("ON FIELD")
+    deck_row = pit.locator(".board-row[data-on-deck]")
+    expect(deck_row).to_contain_text("Q2")
+    expect(deck_row).to_contain_text("ON DECK")
     pit.screenshot(path="test-results/pit-schedule.png")
     info.screenshot(path="test-results/qualification.png")
     a.get_by_text("Start match").click()
@@ -513,8 +519,10 @@ def check(url, browser):
     info.screenshot(path="test-results/qualification-result.png")
     expect(pit.locator(".split")).to_be_visible()
     expect(current_row).to_be_in_viewport()
+    expect(deck_row).to_be_in_viewport()
     a.get_by_text("Save result").click()
     expect(current_row).to_have_count(0)
+    expect(deck_row).to_contain_text("Q2")
     expect(queue.locator(".recent-title")).to_contain_text("Q1")
     scores = list(map(int, queue.locator(".recent-side strong").all_text_contents()))
     for i, row in enumerate(queue.locator(".recent-side").all()):

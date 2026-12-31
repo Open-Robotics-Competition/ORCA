@@ -15,7 +15,7 @@ export function inMatchPhase(s: State, e: Tournament) {
   return !!s.number || e.schedule.some((m) => !m.result);
 }
 
-function upcoming(s: State, e: Tournament) {
+export function upcoming(s: State, e: Tournament) {
   const p = e.playoff;
   const cards: Card[] = p
     ? p.rows

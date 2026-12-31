@@ -141,9 +141,11 @@ export function isConditionalFinal(p: Playoff, m: ElimMatch) {
 export function Bracket({
   e,
   onField,
+  onDeck,
 }: {
   e: Tournament;
   onField?: string | number | null;
+  onDeck?: string | number;
 }) {
   const p = e.playoff!,
     compact = p.kind === "double" && p.count > 4;
@@ -224,8 +226,9 @@ export function Bracket({
       {rows.map((m, i) => {
         const [x, y] = coords[i],
           current = m.key === onField,
-          matchLabel = current ? m.next : m.label,
-          last = current ? undefined : m.history.at(-1);
+          queued = current || m.key === onDeck,
+          matchLabel = queued ? m.next : m.label,
+          last = queued ? undefined : m.history.at(-1);
         const background = last
           ? m.replay
             ? "#66532b"
@@ -238,6 +241,7 @@ export function Bracket({
           <g
             key={m.key}
             aria-current={current || undefined}
+            data-on-deck={m.key === onDeck || undefined}
             transform={"translate(" + x + " " + y + ")"}
             textAnchor="middle"
             className={

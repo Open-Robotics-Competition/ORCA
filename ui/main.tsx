@@ -9,7 +9,7 @@ import { Workspace } from "./events";
 import { outcome, useResultAnimation } from "./resultAnimation";
 import games from "../games/seasons.json";
 import { Board } from "./board";
-import { Queue, inMatchPhase } from "./queue";
+import { Queue, inMatchPhase, upcoming } from "./queue";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -412,6 +412,10 @@ function Audience({
     display === "info" && choices.includes(view) ? view : "Automatic";
   const overview = display === "pit" || display === "queue";
   const onField = display === "pit" && !s.editing ? s.number : null;
+  const onDeck =
+    display === "pit" && e && inMatchPhase(s, e)
+      ? upcoming(s, e).find((m) => m.status === "ON DECK")?.key
+      : undefined;
   const board =
     selected !== "Automatic"
       ? selected
@@ -459,9 +463,9 @@ function Audience({
         <Queue s={s} e={e} />
       ) : stage === "idle" && e ? (
         [selectionPage, bracketPage, resultsPage].includes(board) ? (
-          <PlayoffBoard e={e} view={board} onField={onField} />
+          <PlayoffBoard e={e} view={board} onField={onField} onDeck={onDeck} />
         ) : (
-          <Board e={e} view={board} onField={onField} />
+          <Board e={e} view={board} onField={onField} onDeck={onDeck} />
         )
       ) : stage === "idle" ? (
         <div className="standby">
