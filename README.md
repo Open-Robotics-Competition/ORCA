@@ -8,14 +8,18 @@ On the field display and automatic info displays, Post results plays the outcome
 
 OVERLOAD and LIFTOFF share the 7.2-second Overload animations. To add a game's own set, put the GIFs in `public` and map the game to its red, blue and tie filenames and durations in milliseconds in `ui/resultAnimation.ts`.
 
-## Delivery plan
+## Project status
+
+The local event server is operational. **Cloud functionality is the next priority.** Start a new implementation chat with [Cloud handoff](CLOUD_HANDOFF.md) for the architecture, data contracts, remaining decisions and test plan. Keep the Windows server usable without internet access.
+
+### Implemented locally
 
 1. Standalone LIFTOFF and OVERLOAD matches with a server clock, isolated scoring, networked control and audience views, reconnect and controller presence.
 2. Local event management, one active event, inspection tracking, manual and generated rosters, scheduling, qualifications, rankings and legacy import/export.
 3. Alliance selection, single and double elimination, placements and replay history. Bracket rules decide ties. Display SF1 until a replay is necessary, then SF1-1, SF1-2 and so on.
-4. Reproducible test events, simulation of current or remaining matches and full event regression tests. Package for Windows and verify recovery.
+4. Randomized test events, simulation of individual and remaining matches, tournament reports, full event regression tests, Windows packaging and restart recovery.
 
-Keep game selection and state scoped to the session. Official match activity through unsaved results must exclude standalone tests. Future cloud hosting will support multiple events and offline results upload.
+Game selection and state belong to the session. Official match activity through unsaved results excludes standalone tests. Cloud hosting, multiple concurrent events on one server and offline results upload are pending.
 
 ## Run the local server
 
@@ -71,7 +75,15 @@ Generating a schedule closes the inspection window, even before finalization. In
 3. Compare single and double elimination in the live bracket preview. Choose a one-match final or the extended format. Single elimination offers best of three and, with at least four alliances, an optional third-place match. Otherwise semifinal losers share third place. In double elimination, a reset gives the upper bracket winner a second chance if the lower bracket winner takes F1. Byes advance automatically.
 4. **Start bracket** immediately locks qualification results, alliance selections and bracket settings. Run any ready match. A tie creates a replay of that match alone. For example, SF1 becomes SF1-1 and the replay is SF1-2. Expand History to review previous scores. Edit the latest score until a dependent match has been played. Test events can simulate the remaining bracket.
 5. Automatic info tabs stay on alliance selection while the organizer previews formats on the control display. **Start bracket** makes the bracket available on info tabs. Automatic tabs then follow the bracket, matches and podium. The view selector can keep an individual tab on any available screen.
-6. **Event results** opens when all placements are known. **Finalize event** locks results until **Reopen event**. Publish results and Save results are placeholders. Local saves and **Export event** work independently and include playoff decisions, settings, scores and replays.
+6. **Event results** opens when all placements are known. **Finalize event** locks results until **Reopen event**. **Publish results** is reserved for the cloud implementation.
+
+## Tournament report
+
+From **Event results**, choose **Save results** to download a self-contained HTML file on the control device. Open it in a browser without the server running. Use **Print → Save as PDF** for a printable copy. The filename identifies the date, event and result status.
+
+The report includes event details, placements including shared third place, qualification rankings with RP, win–loss–tie records, average score and OPR, seeded alliance rosters, qualification scores with surrogate markers, and played elimination matches including tied attempts and replays. It uses bracket order for eliminations. Unplayed finals and byes have no score rows.
+
+Reports downloaded before finalization or after reopening show **Provisional**. Finalize the event and download again for **Finalized** results. Test events carry a separate label. Previously downloaded files stay unchanged. Saving a report leaves the event open and makes no network upload. Review the event description and team names before sharing. Use **Export event** for a restorable JSON backup.
 
 ## Persistence and transfers
 
@@ -91,7 +103,7 @@ Use Export event between matches for a versioned JSON copy. Import creates a sep
 4. Wait two minutes or choose End match. Simulate current match replaces scores and jumps to review. Scores are hidden from audience displays during review.
 5. Post results, edit if needed, then Finish test to discard the temporary match. Reset clears the scores and returns to preview.
 
-The practice session survives browser refreshes and closed tabs. It is held in memory and ends on server shutdown. Practice never changes event standings. Solo is deferred to a separate project.
+The practice session survives browser refreshes and closed tabs. It is held in memory and ends on server shutdown. Practice never changes event standings. Standalone solo mode is deferred until after the cloud milestone.
 
 ## Build the Windows app
 
@@ -118,6 +130,6 @@ npm.cmd run build
 .\.venv\Scripts\python.exe tests/browser.py
 ```
 
-The browser test uses installed Microsoft Edge in headless mode and launches a temporary local server on a free port. Screenshots are written to test-results. Rebuild after frontend changes. This workspace also has a private npm installation accessible via `node .venv/package/bin/npm-cli.js run build`.
+The browser test uses installed Microsoft Edge in headless mode and launches a temporary local server on a free port. Screenshots and sample single- and double-elimination reports in HTML and PDF are written to `test-results/`. Rebuild after frontend changes. This workspace also has a private npm installation accessible via `node .venv/package/bin/npm-cli.js run build`.
 
 Game calculations and the bundled graphics, font and sound cues were copied from the sibling field_display project. No runtime connection to it is needed.

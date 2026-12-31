@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import type { Tournament, Send, Playoff, ElimMatch } from "./session";
 import { AlliancePair, Bracket, isConditionalFinal } from "./bracket";
 import "./playoffs.css";
+import { saveReport } from "./report";
 
 type Props = { e: Tournament; send: Send };
 export const selectionPage = "Alliance selection",
@@ -418,7 +419,10 @@ export function Results({ e, send }: Props) {
         <button disabled title="Coming in a future release">
           Publish results
         </button>
-        <button disabled title="Coming in a future release">
+        <button
+          onClick={() => saveReport(e)}
+          title="Download a printable HTML tournament report"
+        >
           Save results
         </button>
         <button

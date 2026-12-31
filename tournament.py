@@ -299,7 +299,7 @@ class Tournament:
             robots = e["robots"]
             schedule = e["schedule"]
             table = rankings(robots, schedule)
-            if not control:
+            if not control or (e.get("playoff") and e["playoff"]["started"]):
                 ratings = offensive_ratings(tuple((*row[side], row["result"][side])
                     for row in schedule if row["result"] for side in ("red", "blue")))
                 for entry in table:
