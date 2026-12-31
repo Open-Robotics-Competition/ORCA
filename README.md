@@ -4,7 +4,7 @@ Offline tournament server for ORC robotics events. This repository is independen
 
 List supported games in `games/seasons.json` with the current season first. The first entry sets the default game and appears first in standalone match selection. After changing the list, rebuild the UI and restart the server. Saved events retain their selected game.
 
-On the field display and automatic info displays, Post results plays the outcome GIF once before showing the score breakdown. The **Animation** toggle beside **Displays** controls playback for all displays and defaults to on when the server starts. Turning it off skips straight to the breakdown, including during playback.
+On the field display and automatic info displays, Post results plays the outcome GIF once before showing the score breakdown. The **Animation** toggle beside **Info display** controls playback for all displays and defaults to on when the server starts. Turning it off skips straight to the breakdown, including during playback.
 
 OVERLOAD and LIFTOFF share the 7.2-second Overload animations. To add a game's own set, put the GIFs in `public` and map the game to its red, blue and tie filenames and durations in milliseconds in `ui/resultAnimation.ts`.
 
@@ -25,7 +25,7 @@ The development workspace already has a virtual environment and compiled client.
 .\.venv\Scripts\python.exe run_tournament_manager.py
 ```
 
-Open [control](http://localhost:8000/control) and use **Displays** to open a read-only view in a separate tab. Use Ctrl+C in the terminal to stop. Append `--port 8080` to change the port.
+Open [control](http://localhost:8000/control) and use **Info display** to open a read-only view in a separate tab. Use Ctrl+C in the terminal to stop. Append `--port 8080` to change the port.
 
 For devices on a trusted private network run
 
@@ -33,12 +33,14 @@ For devices on a trusted private network run
 .\.venv\Scripts\python.exe run_tournament_manager.py --lan
 ```
 
-| Display | Behavior |
+Open [Info display](http://localhost:8000/info) on each audience screen. Hover over the upper left to select a view. Each tab remembers its choice of Automatic, Field, Pit or Queue through refreshes. Old bookmarks for the three dedicated displays redirect to the matching view on /info.
+
+| View | Behavior |
 | --- | --- |
-| [Info](http://localhost:8000/info) | The original audience display. Automatic follows tournament phases and switches to match coverage. Use the selector to pin a view. |
-| [Field](http://localhost:8000/field) | Shows the season logo between phases, previews the first match, follows match play, then holds the saved breakdown until the next match or phase. |
-| [Pit](http://localhost:8000/pit) | Follows inspection, schedule and rankings, final qualification standings, alliance selection, bracket and podium without match interruptions. |
-| [Queueing](http://localhost:8000/queue) | Shows up to six upcoming matches by team ID with ON FIELD on the right and ON DECK beside it, plus the last four results. Posted scores appear when the animation ends or immediately if animations are off. Follows Pit outside match phases. |
+| Automatic | The original audience display. Automatic follows tournament phases and switches to match coverage. Use the selector to pin a view. |
+| Field | Shows the season logo between phases, previews the first match, follows match play, then holds the saved breakdown until the next match or phase. |
+| Pit | Follows inspection, schedule and rankings, final qualification standings, alliance selection, bracket and podium without match interruptions. |
+| Queue | Shows up to six upcoming matches by team ID with ON FIELD on the right and ON DECK beside it, plus the last four results. Posted scores appear when the animation ends or immediately if animations are off. Follows Pit outside match phases. |
 
 Standalone rankings show average alliance score across counted qualifications. [Offensive Power Rating (OPR)](https://blog.thebluealliance.com/2017/10/05/the-math-behind-opr-an-introduction/) estimates each robot's contribution by fitting pairs to saved alliance scores, including surrogate appearances. Robots that always play together split their estimated contribution equally.
 
@@ -75,8 +77,8 @@ Use Export event between matches for a versioned JSON copy. Import creates a sep
 
 ## Standalone practice
 
-1. Choose Standalone test match, then LIFTOFF or OVERLOAD. Open as many info, field and control tabs as needed.
-2. Hover over the top left on info or field displays for sound controls. Info also has a view selector. Select Sound off to enable match cues in that window. Sound starts off on each page load. Fullscreen is at the top right.
+1. Choose Standalone test match, then LIFTOFF or OVERLOAD. Open as many info and control tabs as needed.
+2. Hover over the top left of the info display to find the view selector. Sound controls are available outside Pit and Queue. Select Sound off to enable match cues in that window. Sound starts off on each page load. Fullscreen is at the top right.
 3. Start the countdown, score with the buttons or type counts and press Enter. Flip changes just the local control layout.
 4. Wait two minutes or choose End match. Simulate current match replaces scores and jumps to review. Scores are hidden from audience displays during review.
 5. Post results, edit if needed, then Finish test to discard the temporary match. Reset clears the scores and returns to preview.
@@ -89,7 +91,7 @@ After installing the development dependencies below, run `.\build_app.ps1` from 
 
 The default output is `..\release\TournamentManager\TournamentManager.exe`. Distribute the entire TournamentManager folder together. Event databases stay outside the release.
 
-Double-click `TournamentManager.exe` on a trusted private event network. The standalone app enables LAN access by default and prints control and all four display links for each address. Use the recommended Wi-Fi links on other devices connected to that network. Remote controls require the printed pairing code. Audience displays are read-only and require no code. Run `.\TournamentManager.exe --no-lan` for local-only access or use `--port 8080` to change the port. The target computer does not need Python or Node.js.
+Double-click `TournamentManager.exe` on a trusted private event network. The standalone app enables LAN access by default and prints control and info links for each address. Use the recommended Wi-Fi links on other devices connected to that network. Remote controls require the printed pairing code. Audience displays are read-only and require no code. Run `.\TournamentManager.exe --no-lan` for local-only access or use `--port 8080` to change the port. The target computer does not need Python or Node.js.
 
 The script refuses to overwrite a release. Use `.\build_app.ps1 -OutputDirectory ..\release-next` for another build. Use `-Python` to specify an interpreter other than `.venv\Scripts\python.exe`.
 

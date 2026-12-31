@@ -13,7 +13,7 @@ import { Queue, inMatchPhase, upcoming } from "./queue";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  display,
+  isInfo,
   displays,
   useSession,
   useCues,
@@ -25,8 +25,7 @@ import {
 import "./style.css";
 import "./events.css";
 
-document.title =
-  "ORCA · " + (display ? displays[display] + " display" : "Match control");
+document.title = "ORCA · " + (isInfo ? "Info display" : "Match control");
 const sides = ["red", "blue"];
 const logo = (game: string) => (
   <img
@@ -388,20 +387,24 @@ function TeamCard({
 
 function Audience({
   s,
+  send,
   timer,
   remaining,
   online,
 }: {
   s: State;
+  send: Send;
   timer: string;
   remaining: number;
   online: boolean;
 }) {
-  const sound = useCues(s, remaining, online);
+  const display = s.display ?? "info";
+  const overview = display === "pit" || display === "queue";
+  const sound = useCues(s, remaining, online && !overview);
   const [view, setView] = useState("Automatic");
   const e = s.event;
-  const choices = ["Automatic"];
-  if (s.stage !== "idle") choices.push("Match preview");
+  const choices: string[] = Object.values(displays);
+  if (s.stage !== "idle" && !s.projected) choices.push("Match preview");
   if (e) choices.push("Team list");
   if (e?.schedule.length)
     choices.push("Schedule & rankings", "Schedule", "Rankings");
@@ -410,7 +413,14 @@ function Audience({
   if (e?.playoff?.podium) choices.push(resultsPage);
   const selected =
     display === "info" && choices.includes(view) ? view : "Automatic";
-  const overview = display === "pit" || display === "queue";
+  function selectView(choice: string) {
+    const mode =
+      Object.entries(displays).find(([, title]) => title === choice)?.[0] ??
+      "info";
+    setView(mode === "info" ? choice : "Automatic");
+    sessionStorage.setItem("display", mode);
+    if (mode !== display) send("sync", { view: mode });
+  }
   const onField = display === "pit" && !s.editing ? s.number : null;
   const onDeck =
     display === "pit" && e && inMatchPhase(s, e)
@@ -438,22 +448,19 @@ function Audience({
   const { animation, skip } = useResultAnimation(s, stage);
   return (
     <div className={"audience " + stage}>
-      {!overview && (
-        <div className="selector">
-          {display === "info" && (
-            <select
-              aria-label="Display view"
-              value={selected}
-              onChange={(e) => setView(e.target.value)}
-            >
-              {choices.map((x) => (
-                <option key={x}>{x}</option>
-              ))}
-            </select>
-          )}
-          <button onClick={sound.toggle}>{sound.label}</button>
-        </div>
-      )}
+      <div className="selector">
+        <select
+          aria-label="Display view"
+          value={display === "info" ? selected : displays[display]}
+          disabled={!online}
+          onChange={(e) => selectView(e.target.value)}
+        >
+          {choices.map((x) => (
+            <option key={x}>{x}</option>
+          ))}
+        </select>
+        {!overview && <button onClick={sound.toggle}>{sound.label}</button>}
+      </div>
       {display === "field" && stage === "idle" ? (
         <div className="no-queue">
           {logo(games[0])}
@@ -590,7 +597,7 @@ function App() {
   );
   return (
     <>
-      {display ? (
+      {isInfo ? (
         <nav className="tools">{fullscreen}</nav>
       ) : (
         <nav>
@@ -607,27 +614,9 @@ function App() {
           >
             Animation {state?.resultAnimations === false ? "off" : "on"}
           </button>
-          <details
-            className="display-links"
-            onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget))
-                event.currentTarget.open = false;
-            }}
-          >
-            <summary>Displays</summary>
-            <div>
-              {Object.entries(displays).map(([route, title]) => (
-                <a
-                  key={route}
-                  href={"/" + route}
-                  target="_blank"
-                  rel="noopener"
-                >
-                  {title} display ↗
-                </a>
-              ))}
-            </div>
-          </details>
+          <a href="/info" target="_blank" rel="noopener">
+            Info display ↗
+          </a>
           {fullscreen}
         </nav>
       )}
@@ -652,9 +641,10 @@ function App() {
             </div>
           )}
           {state &&
-            (display ? (
+            (isInfo ? (
               <Audience
                 s={state}
+                send={send}
                 timer={timer}
                 remaining={remaining}
                 online={online}

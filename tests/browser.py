@@ -250,6 +250,7 @@ def check(url, browser):
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(url + ("/info" if page == info else "/control"))
     expect(a.get_by_role("status")).to_contain_text("(2)")
+    expect(a.get_by_role("link", name="Info display")).to_have_attribute("href", "/info")
     a.screenshot(path="test-results/lobby.png")
     expect(info.locator(".standby p")).to_have_text("Waiting for setup")
     info.evaluate("document.fonts.ready")
@@ -268,7 +269,12 @@ def check(url, browser):
     info.mouse.move(640, 400)
     expect(selector).to_have_css("opacity", "0")
     other = displays.new_page()
-    other.goto(url + "/info")
+    other.goto(url + "/field")
+    expect(other.get_by_label("Display view")).to_have_value("Field")
+    expect(other).to_have_url(url + "/info")
+    other.get_by_label("Display view").select_option("Pit")
+    expect(other.locator(".standby")).to_be_visible()
+    other.get_by_label("Display view").select_option("Automatic")
     expect(other.get_by_text("Sound off")).to_have_count(1)
     other.close()
     selector.get_by_text("Sound on").click()
@@ -414,9 +420,12 @@ def check(url, browser):
     expect(info.locator(".team-board")).to_be_visible()
     expect(info.locator(".team-board h1")).to_have_text("Test event")
     field, pit, queue = [displays.new_page() for _ in range(3)]
-    for page, route in ((field,"field"), (pit,"pit"), (queue,"queue")):
+    for page, view in ((field,"Field"), (pit,"Pit"), (queue,"Queue")):
         page.on("pageerror", lambda error: errors.append(str(error)))
-        page.goto(f"{url}/{route}")
+        page.goto(url + "/info")
+        page.get_by_label("Display view").select_option(view)
+        expect(page.get_by_label("Display view")).to_have_value(view)
+        expect(page).to_have_url(url + "/info")
     expect(field.locator(".no-queue")).to_have_text("NO MATCHES QUEUED")
     for page in (pit, queue):
         expect(page.locator(".team-board")).to_be_visible()

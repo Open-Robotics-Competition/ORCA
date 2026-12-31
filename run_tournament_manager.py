@@ -18,7 +18,7 @@ from channels.routing import ProtocolTypeRouter, URLRouter
 from django.conf import settings
 from django.core.asgi import get_asgi_application
 from django.urls import path, re_path
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, HttpResponseRedirect
 
 from tournament import Tournament
 from event_storage import EventStorage, choose_folder, view_folder
@@ -52,9 +52,11 @@ def page(request):
     return response
 
 
-DISPLAYS = ("control", "info", "field", "pit", "queue")
+DISPLAYS = ("control", "info")
+VIEWS = ("field", "pit", "queue")
 urlpatterns = [
     re_path(r"^(?:" + "|".join(DISPLAYS) + r")?/?$", page),
+    re_path(r"^(" + "|".join(VIEWS) + r")/?$", lambda request, view: HttpResponseRedirect("/info#" + view)),
     re_path(r"^(?P<path>assets/[\w.-]+|[\w-]+\.(?:png|gif|ttf|mp3))$", asset),
 ]
 
@@ -161,6 +163,7 @@ class Display(AsyncWebsocketConsumer):
             return
         await self.accept()
         self.control = self.scope["path"] == "/ws/control"
+        self.view = "control" if self.control else "info"
         self.last_seq = 0
         self.updated = asyncio.Event()
         self.writer = None
@@ -183,7 +186,9 @@ class Display(AsyncWebsocketConsumer):
         while True:
             await self.updated.wait()
             self.updated.clear()
-            state = room.tournament.display_snapshot(time.monotonic(), self.scope["path"].split("/")[-1])
+            state = room.tournament.display_snapshot(time.monotonic(), self.view)
+            if not self.control:
+                state["display"] = self.view
             state["resultAnimations"] = room.result_animations
             if state.get("posted") and room.animation_started is not None:
                 state["animationElapsed"] = (time.monotonic() - room.animation_started) * 1000
@@ -214,6 +219,9 @@ class Display(AsyncWebsocketConsumer):
                 self.join()
                 return
             if cmd.get("action") == "sync":
+                if not self.control and "view" in cmd:
+                    require(cmd["view"] in ("info", *VIEWS))
+                    self.view = cmd["view"]
                 self.updated.set()
                 return
             if not self.control:
@@ -311,7 +319,7 @@ def print_display_links(label, host, port, recommended=False):
     base = f"http://{host}:{port}"
     note = "  (Recommended)" if recommended else ""
     for name in DISPLAYS:
-        title = "Queueing" if name == "queue" else name.title()
+        title = name.title()
         print(f"{label:<12}{title:<10}{base}/{name}{note}", flush=True)
         label = ""
 

@@ -261,6 +261,7 @@ class Tournament:
             display.match.stage = "preview"
         projected = display.snapshot(now, False)
         projected["event"] = public
+        projected["projected"] = True
         projected["held"] = bool(display.editing)
         return projected
 

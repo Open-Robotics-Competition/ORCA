@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 
 export const displays = {
-  info: "Info",
+  info: "Automatic",
   field: "Field",
   pit: "Pit",
-  queue: "Queueing",
+  queue: "Queue",
 };
-const route = location.pathname.split("/")[1] as keyof typeof displays;
-export const display = Object.hasOwn(displays, route) ? route : null;
+export type Display = keyof typeof displays;
+export const isInfo = location.pathname.split("/")[1] === "info";
+if (isInfo && Object.hasOwn(displays, location.hash.slice(1))) {
+  sessionStorage.setItem("display", location.hash.slice(1));
+  history.replaceState(null, "", "/info");
+}
 type Score = {
   values: Record<string, number>;
   total: number;
@@ -105,6 +109,8 @@ type ResultCard = Record<
   { teams: number[]; total: number; points: [string, number][] }
 > & { number: number | string; label: string };
 export type State = {
+  display?: Display;
+  projected?: boolean;
   held?: boolean;
   recent?: ResultCard[];
   posted?: ResultCard;
@@ -153,12 +159,28 @@ export function useSession() {
       received = 0;
     function connect() {
       const ws = new WebSocket(
-        "ws://" + location.host + "/ws/" + (display ?? "control"),
+        "ws://" + location.host + "/ws/" + (isInfo ? "info" : "control"),
       );
       socket.current = ws;
+      let restoring: string | null = null;
+      ws.onopen = () => {
+        const view = sessionStorage.getItem("display");
+        if (
+          isInfo &&
+          view &&
+          view !== "info" &&
+          Object.hasOwn(displays, view)
+        ) {
+          restoring = view;
+          ws.send(JSON.stringify({ action: "sync", view }));
+        }
+      };
       ws.onmessage = (e) => {
         if (ws !== socket.current) return;
         const data = JSON.parse(e.data);
+        // Avoid flashing Automatic match coverage before the saved view arrives.
+        if (restoring && data.display && data.display !== restoring) return;
+        restoring = null;
         if (data.backup || data.desktop) {
           const link = document.createElement("a");
           const file = data.desktop
