@@ -50,12 +50,12 @@ function upcoming(s: State, e: Tournament) {
   const current = cards.findIndex((m) => m.key === s.number);
   if (current > 0) cards.unshift(...cards.splice(current, 1));
   return cards
-    .slice(0, 4)
+    .slice(0, 6)
     .map((m, i) => ({
       ...m,
       status:
         m.key === s.number
-          ? "ACTIVE"
+          ? "ON FIELD"
           : i === (current < 0 ? 0 : 1)
             ? "ON DECK"
             : "",
@@ -82,18 +82,11 @@ export function Queue({ s, e }: { s: State; e: Tournament }) {
               {m.sides.map(({ label, teams }, i) => (
                 <div key={i} className={"queue-side " + sides[i]}>
                   <div>{label}</div>
-                  {teams.map((n) => {
-                    const r = e.robots[n - 1];
-                    return (
-                      <div className="queue-team" key={n}>
-                        <b>{r.id}</b>
-                        <div>
-                          <span>{r.team}</span>
-                          <span>{r.name}</span>
-                        </div>
-                      </div>
-                    );
-                  })}
+                  {teams.map((n) => (
+                    <div className="queue-team" key={n}>
+                      {e.robots[n - 1].id}
+                    </div>
+                  ))}
                 </div>
               ))}
             </div>

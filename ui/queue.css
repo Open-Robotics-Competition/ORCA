@@ -85,18 +85,18 @@
 }
 .queue-card,
 .recent-card {
-  width: 23.1vw;
   flex: none;
   background: #272e39;
   border-radius: 1vw;
   overflow: hidden;
 }
 .queue-card {
+  width: 15vw;
   display: grid;
   grid-template-rows: 15% 42.5% 42.5%;
   padding: 0 0.55vw 0.55vw;
 }
-.queue-card[data-status="ACTIVE"] {
+.queue-card[data-status="ON FIELD"] {
   --highlight: #45e2af;
 }
 .queue-card[data-status="ON DECK"] {
@@ -114,14 +114,16 @@
   padding: 0 0.8vw;
 }
 .queue-title {
-  font-size: min(2.5vw, 4.6dvh);
+  padding: 0 0.35vw;
+  font-size: min(2vw, 4dvh);
+  white-space: nowrap;
 }
 .queue-title b {
   color: #10151b;
   background: var(--highlight);
-  font: min(1.2vw, 2.4dvh) Field;
+  font: min(1.05vw, 2.2dvh) Field;
   border-radius: 0.35vw;
-  padding: 0.65dvh 0.65vw 0.4dvh;
+  padding: 0.65dvh 0.45vw 0.4dvh;
 }
 .queue-side {
   display: grid;
@@ -140,34 +142,19 @@
 }
 .queue-team {
   display: grid;
-  grid-template-columns: 43% 57%;
-  align-items: center;
+  place-items: center;
+  font: min(2.1vw, 4.3dvh) Field;
   margin: 0 0.7vw;
 }
 .queue-team + .queue-team {
   border-top: 1px solid #ffffff33;
-}
-.queue-team b {
-  font: min(1.77vw, 3.4dvh) Field;
-}
-.queue-team div {
-  min-width: 0;
-}
-.queue-team span {
-  display: block;
-  font: min(1.05vw, 2dvh)/1.35 Field;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.queue-team span + span {
-  color: #dce4ef;
 }
 .queue-empty {
   margin: auto;
   color: #b5c3d2;
 }
 .recent-card {
+  width: 23.1vw;
   display: grid;
   grid-template-rows: 21% 23% 23% 33%;
   background: #101419;
