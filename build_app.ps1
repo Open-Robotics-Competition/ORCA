@@ -17,7 +17,7 @@ if (Test-Path $outputDirectory) {
 	throw "Release already exists at $outputDirectory. Move or remove it before building again."
 }
 
-& $Python -c "import PyInstaller, channels, django, uvicorn, websockets, tkinter"
+& $Python -c "import PyInstaller, channels, django, uvicorn, websockets, tkinter, segno"
 if ($LASTEXITCODE -ne 0) {
 	throw "Install requirements-dev.txt in the build Python and ensure Tcl/Tk is available."
 }

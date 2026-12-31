@@ -258,10 +258,10 @@
 .Passed {
   color: #64edc2;
 }
-.Failed {
+.Incomplete {
   color: #ff9797;
 }
-.Reinspection {
+.In.progress {
   color: #ffcc00;
 }
 .metrics {
@@ -470,7 +470,7 @@
   font-size: 0.7em;
   text-transform: uppercase;
 }
-.inspection .Pending {
+.Not.started {
   color: #c5cfde;
 }
 .roster-board .long-team {

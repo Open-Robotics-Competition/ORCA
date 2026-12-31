@@ -10,11 +10,12 @@ import {
 } from "./playoffs";
 import { useState, type ReactNode } from "react";
 import games from "../games/seasons.json";
+import { InspectButton } from "./inspection";
 import type { State, Send, Tournament, Robot, MatchRow } from "./session";
 
 type Props = { s: State; send: Send };
 type EventProps = { e: Tournament; send: Send };
-const statuses = ["Pending", "Passed", "Failed", "Reinspection"];
+const statuses = ["Not started", "In progress", "Incomplete", "Passed"];
 const today = () => {
   const d = new Date();
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
@@ -307,7 +308,14 @@ function Library({ s, send, practice }: Props & { practice: ReactNode }) {
   );
 }
 
-function Roster({ e, send, next }: EventProps & { next: () => void }) {
+function Roster({
+  e,
+  s,
+  send,
+  next,
+}: EventProps & { s: State; next: () => void }) {
+  const [showInfo, setInfo] = useState(false);
+  const invite = s.invitation;
   const [edit, setEdit] = useState(-1);
   const [search, find] = useState("");
   const [bulk, toggle] = useState(false);
@@ -351,7 +359,7 @@ function Roster({ e, send, next }: EventProps & { next: () => void }) {
                   const [id, team, name] = line.split(
                     line.includes("\t") ? "\t" : ",",
                   );
-                  return { id, team, name, status: "Pending" };
+                  return { id, team, name, status: "Not started" };
                 });
                 update([...robots, ...incoming]);
               }}
@@ -378,7 +386,8 @@ function Roster({ e, send, next }: EventProps & { next: () => void }) {
                   id: String(data.id).toUpperCase(),
                   team: String(data.team).trim(),
                   name: String(data.name).trim(),
-                  status: selected?.status || "Pending",
+                  status: selected?.status || "Not started",
+                  checks: selected?.checks,
                 };
                 if (
                   robots.some((other, i) => i !== edit && other.id === r.id)
@@ -467,6 +476,16 @@ function Roster({ e, send, next }: EventProps & { next: () => void }) {
       )}
       <div className="strip">
         <h2>Inspection</h2>
+        {invite && (
+          <>
+            <button onClick={() => setInfo(!showInfo)} aria-expanded={showInfo}>
+              {showInfo ? "Hide" : "Show"} inspection info
+            </button>
+            <button disabled={!robots.length} onClick={() => send("pass_all")}>
+              Mark all as passed
+            </button>
+          </>
+        )}
         <input
           type="search"
           placeholder="Find a robot or team"
@@ -474,6 +493,25 @@ function Roster({ e, send, next }: EventProps & { next: () => void }) {
           onChange={(ev) => find(ev.target.value)}
         />
       </div>
+      {invite && showInfo && (
+        <div className="sheet">
+          <div className="invite">
+            <img src={invite.qr} alt="Scan to join inspection" />
+            <div>
+              <h3>Inspection pairing code</h3>
+              <strong>{invite.code}</strong>
+              <a href={invite.url} target="_blank" rel="noopener">
+                {invite.url} ↗
+              </a>
+              <p>
+                {/^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(invite.url)
+                  ? "Local access only. Start the server with --lan to connect phones."
+                  : "Scan the QR code on a device connected to the event network."}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="scroll">
         <table>
           <thead>
@@ -501,19 +539,35 @@ function Roster({ e, send, next }: EventProps & { next: () => void }) {
                     <td>{r.team}</td>
                     <td>{r.name}</td>
                     <td>
-                      <select
-                        disabled={!!e.playoff}
-                        aria-label={"Inspection " + r.id}
-                        className={r.status}
-                        value={r.status}
-                        onChange={(ev) =>
-                          send("inspect", { id: r.id, status: ev.target.value })
-                        }
-                      >
-                        {statuses.map((x) => (
-                          <option key={x}>{x}</option>
-                        ))}
-                      </select>
+                      <div className="inspection-actions">
+                        <select
+                          disabled={!!e.playoff}
+                          aria-label={"Inspection " + r.id}
+                          className={
+                            s.inProgress?.includes(r.id)
+                              ? "In progress"
+                              : r.status
+                          }
+                          value={
+                            s.inProgress?.includes(r.id)
+                              ? "In progress"
+                              : r.status
+                          }
+                          onChange={(ev) =>
+                            send("inspect", {
+                              id: r.id,
+                              status: ev.target.value,
+                            })
+                          }
+                        >
+                          {statuses.map((x) => (
+                            <option disabled={x === "In progress"} key={x}>
+                              {x}
+                            </option>
+                          ))}
+                        </select>
+                        {invite && <InspectButton {...{ s, send }} robot={r} />}
+                      </div>
                     </td>
                     {!locked && (
                       <td>
@@ -561,8 +615,8 @@ function Generate({ e, send }: EventProps) {
       <p>
         {e.robots.filter((r) => r.status === "Passed").length} of{" "}
         {e.robots.length} robots passed inspection and will be scheduled · Match
-        assignments stay hidden until finalization. The info display continues to show
-        the roster.
+        assignments stay hidden until finalization. The info display continues
+        to show the roster.
       </p>
       <form
         className="sheet robot-form"
@@ -702,7 +756,8 @@ function Schedule({ e, send }: EventProps) {
             </button>
           ) : (
             <span>
-              Three eligible robots are required. Check inspection on the roster.
+              Three eligible robots are required. Check inspection on the
+              roster.
             </span>
           ))}
         <button onClick={() => downloadSchedule(e)}>Export CSV</button>
@@ -850,7 +905,7 @@ export function Workspace({
       ? phase(e.playoff)
       : e?.metrics
         ? "Generate schedule"
-        : "Roster",
+        : "Event setup",
   );
   const [pinned, pin] = useState(
     localStorage.getItem("sidebar")
@@ -860,7 +915,7 @@ export function Workspace({
   const [open, toggle] = useState(false);
   if (!e) return <Library {...{ s, send, practice }} />;
   const pages = [
-    "Roster",
+    "Event setup",
     ...(e.schedule.length
       ? ["Match schedule", "Rankings"]
       : ["Generate schedule"]),
@@ -923,8 +978,9 @@ export function Workspace({
           {current === selectionPage && <Selection e={e} send={send} />}
           {current === bracketPage && <BracketControl e={e} send={send} />}
           {current === resultsPage && <Results e={e} send={send} />}
-          {current === "Roster" && (
+          {current === "Event setup" && (
             <Roster
+              s={s}
               e={e}
               send={send}
               next={() =>

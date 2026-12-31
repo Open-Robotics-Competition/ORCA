@@ -6,6 +6,7 @@ import {
   resultsPage,
 } from "./playoffs";
 import { Workspace } from "./events";
+import { Inspection, Checklist } from "./inspection";
 import { outcome, useResultAnimation } from "./resultAnimation";
 import games from "../games/seasons.json";
 import { Board } from "./board";
@@ -14,6 +15,7 @@ import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   isInfo,
+  isInspection,
   displays,
   useSession,
   useCues,
@@ -25,7 +27,9 @@ import {
 import "./style.css";
 import "./events.css";
 
-document.title = "ORCA · " + (isInfo ? "Info display" : "Match control");
+document.title =
+  "ORCA · " +
+  (isInfo ? "Info display" : isInspection ? "Inspection" : "Match control");
 const sides = ["red", "blue"];
 const logo = (game: string) => (
   <img
@@ -584,6 +588,8 @@ function Audience({
 function App() {
   const { state, online, pair, error, login, send, timer, remaining } =
     useSession();
+  if (isInspection)
+    return <Inspection {...{ state, online, pair, error, login, send }} />;
   const fullscreen = (
     <button
       onClick={() =>
@@ -658,7 +664,11 @@ function App() {
                   </div>
                 )}
                 <fieldset disabled={!online}>
-                  <Control s={state} send={send} timer={timer} />
+                  {state.inspecting ? (
+                    <Checklist s={state} send={send} key={state.inspecting} />
+                  ) : (
+                    <Control s={state} send={send} timer={timer} />
+                  )}
                 </fieldset>
               </>
             ))}

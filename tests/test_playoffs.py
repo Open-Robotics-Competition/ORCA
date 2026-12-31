@@ -14,6 +14,7 @@ class PlayoffTests(unittest.TestCase):
         self.t = Tournament(":memory:")
         self.addCleanup(self.t.store.db.close)
         self.send("new",name="Test",date="2026-12-01",game="LIFTOFF",test=True,count=16)
+        self.send("pass_all")
         self.send("generate",generate(self.t.event["robots"],"Standard",1,1,42))
         self.send("finalize")
         self.send("remaining")
@@ -26,7 +27,7 @@ class PlayoffTests(unittest.TestCase):
 
     def start(self, count, double=False):
         for robot in self.t.event["robots"][2*count:]:
-            self.send("inspect", id=robot["id"], status="Reinspection")
+            self.send("inspect", id=robot["id"], status="Incomplete")
         self.send("select_alliances")
         self.assertEqual(self.info()["count"], count)
         for _ in range(count):
@@ -38,6 +39,7 @@ class PlayoffTests(unittest.TestCase):
     def test_automatic_alliance_count(self):
         self.send("close")
         self.send("new", name="Large", date="2026-12-01", game="OVERLOAD", test=True, count=18)
+        self.send("pass_all")
         self.send("generate", generate(self.t.event["robots"], "Standard", 2, 1, 42))
         self.send("finalize")
         self.send("remaining")
@@ -45,7 +47,7 @@ class PlayoffTests(unittest.TestCase):
         self.assertEqual(self.info()["count"], 8)
         self.send("cancel_selection")
         for robot in self.t.event["robots"][14:]:
-            self.send("inspect", id=robot["id"], status="Failed")
+            self.send("inspect", id=robot["id"], status="Incomplete")
         self.send("select_alliances")
         self.assertEqual(self.info()["count"], 7)
 
@@ -68,7 +70,7 @@ class PlayoffTests(unittest.TestCase):
         self.send("start_bracket")
         for action in ("cancel_bracket", "cancel_selection", "undo", "configure", "correct", "inspect"):
             with self.assertRaises(ValueError):
-                self.send(action, number=1, id=self.t.event["robots"][0]["id"], status="Failed",
+                self.send(action, number=1, id=self.t.event["robots"][0]["id"], status="Incomplete",
                           kind="single", extended=True, bronze=True)
 
     def test_selection(self):
@@ -129,7 +131,7 @@ class PlayoffTests(unittest.TestCase):
         self.assertEqual(self.info()["captain"], captain)
 
     def test_last_robot_choice(self):
-        self.send("inspect", id=self.t.event["robots"][0]["id"], status="Failed")
+        self.send("inspect", id=self.t.event["robots"][0]["id"], status="Incomplete")
         self.send("select_alliances")
         with self.assertRaises(ValueError):
             self.send("solo", robot=self.info()["captain"])
@@ -315,7 +317,7 @@ class PlayoffTests(unittest.TestCase):
         self.assertEqual(lower_final["label"],"M7")
 
     def test_inspection_and_lock(self):
-        self.send("inspect",id=self.t.event["robots"][0]["id"],status="Reinspection")
+        self.send("inspect",id=self.t.event["robots"][0]["id"],status="Incomplete")
         self.send("select_alliances")
         self.assertEqual(self.info()["count"], 8)
         self.assertNotIn(1,self.info()["available"])

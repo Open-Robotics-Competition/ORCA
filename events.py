@@ -15,7 +15,9 @@ from uuid import uuid4
 from games import LIMITS
 from qualification import result
 
-STATUSES = ("Pending", "Passed", "Failed", "Reinspection")
+STATUSES = ("Not started", "Incomplete", "Passed")
+OLD_STATUSES = {"Pending": "Not started", "Failed": "Incomplete", "Reinspection": "Incomplete"}
+CHECK_COUNT = 12
 
 
 def require(condition, message="Action unavailable at this stage."):
@@ -30,13 +32,23 @@ def text(value, length, optional=False):
     return value
 
 
+def inspection_checks(checks):
+    require(isinstance(checks, list) and all(type(i) is int and 0 <= i < CHECK_COUNT for i in checks)
+            and len(set(checks)) == len(checks), "Invalid inspection checklist.")
+    return sorted(checks)
+
+
 def robot(data):
     identity = text(data["id"], 7)
     require(re.fullmatch("[A-Za-z0-9]{1,5}-[0-9]", identity), "Team ID must contain 1 to 5 letters or digits, a hyphen and one digit, e.g. A-0 or SPACE-1.")
-    status = data.get("status", "Pending")
+    status = data.get("status", "Not started")
+    status = OLD_STATUSES.get(status, status)
     require(status in STATUSES, "Unknown inspection status.")
-    return dict(id=identity.upper(), team=text(data["team"], 30), name=text(data["name"], 15),
-                status=status)
+    row = dict(id=identity.upper(), team=text(data["team"], 30), name=text(data["name"], 15),
+               status=status)
+    if status == "Incomplete":
+        row["checks"] = inspection_checks(data.get("checks", []))
+    return row
 
 
 def roster(rows):
@@ -91,7 +103,7 @@ def metadata(data):
 def create(data):
     test = data.get("test") is True
     return dict(uid=uuid4().hex, **metadata(data), test=test,
-                robots=samples(data["count"]) if test else [],
+                robots=[dict(r, status="Not started") for r in samples(data["count"])] if test else [],
                 draft=None, metrics=None, schedule=[], active=None)
 
 
@@ -156,7 +168,7 @@ def legacy(data):
         numbers[row["eventID"]] = i
         robots.append(dict(id=row.get("robotID") or f"L{i:04}-1",
                            team=row["name"], name=row.get("robotName") or f"Robot {i}",
-                           status=row.get("inspection") or "Pending"))
+                           status=row.get("inspection") or "Not started"))
     require(robots, "Select the original team_list.txt.")
     for row in rows("scheduleText"):
         outcome = None
@@ -219,7 +231,10 @@ class Store:
             uid = row[0]
         row = self.db.execute("SELECT body FROM events WHERE uid=?", (uid,)).fetchone()
         require(row, "Event not found.")
-        return json.loads(row[0])
+        event = json.loads(row[0])
+        for r in event["robots"]:
+            r["status"] = OLD_STATUSES.get(r["status"], r["status"])
+        return event
 
     def delete(self, uid):
         with self.db:

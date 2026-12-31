@@ -21,12 +21,16 @@ from django.urls import path, re_path
 from django.http import Http404, HttpResponse, HttpResponseRedirect
 
 from tournament import Tournament
+from inspection import Inspections, invitation
 from event_storage import EventStorage, choose_folder, view_folder
 from qualification import generate
 from events import backup, desktop_zip, require
 
 DIST = Path(__file__).resolve().parent / "dist"
 LAN_CODE = secrets.token_hex(4)
+# Keep control codes distinguishable from numeric inspection codes.
+while LAN_CODE.isdigit():
+    LAN_CODE = secrets.token_hex(4)
 settings.configure(
     SECRET_KEY=secrets.token_urlsafe(), ROOT_URLCONF=__name__, ALLOWED_HOSTS=["*"],
     INSTALLED_APPS=[], MIDDLEWARE=["django.middleware.security.SecurityMiddleware"],
@@ -52,7 +56,7 @@ def page(request):
     return response
 
 
-DISPLAYS = ("control", "info")
+DISPLAYS = ("control", "info", "inspection")
 VIEWS = ("field", "pit", "queue")
 urlpatterns = [
     re_path(r"^(?:" + "|".join(DISPLAYS) + r")?/?$", page),
@@ -68,6 +72,8 @@ class Room:
         self.clients = set()
         self.result_animations = True
         self.animation_started = None
+        self.inspections = Inspections()
+        self.inspection_url = None
         self.folder = None
         self.picking = False
 
@@ -106,6 +112,7 @@ class Room:
         self.notify()
 
     def notify(self):
+        self.inspections.refresh(self.tournament.event)
         for client in self.clients:
             client.updated.set()
 
@@ -163,6 +170,9 @@ class Display(AsyncWebsocketConsumer):
             return
         await self.accept()
         self.control = self.scope["path"] == "/ws/control"
+        self.inspector = self.scope["path"] == "/ws/inspection"
+        self.inspection_code = None
+        self.host = host.decode("ascii")
         self.view = "control" if self.control else "info"
         self.last_seq = 0
         self.updated = asyncio.Event()
@@ -186,13 +196,27 @@ class Display(AsyncWebsocketConsumer):
         while True:
             await self.updated.wait()
             self.updated.clear()
+            inspections = room.inspections
+            if self.inspector:
+                state = inspections.snapshot(self, room.tournament.event)
+                await self.send(text_data=json.dumps(state))
+                continue
             state = room.tournament.display_snapshot(time.monotonic(), self.view)
             if not self.control:
                 state["display"] = self.view
+                if state["event"] and inspections.open:
+                    for robot in state["event"]["robots"]:
+                        if robot["id"] in inspections.open.values():
+                            robot["status"] = "In progress"
             state["resultAnimations"] = room.result_animations
             if state.get("posted") and room.animation_started is not None:
                 state["animationElapsed"] = (time.monotonic() - room.animation_started) * 1000
             if self.control:
+                if inspections.uid:
+                    url = room.inspection_url if self.local and room.inspection_url else f"http://{self.host}/inspection"
+                    state["invitation"] = invitation(url, inspections.code)
+                    state["inProgress"] = list(inspections.open.values())
+                    state["inspecting"] = inspections.open.get(self)
                 state["controls"] = sum(c.control for c in room.clients)
                 if self.local and room.folder and not room.tournament.event:
                     state["folder"] = dict(path=str(room.folder), fixed=bool(storage.override),
@@ -201,6 +225,7 @@ class Display(AsyncWebsocketConsumer):
 
     async def disconnect(self, code):
         room.clients.discard(self)
+        room.inspections.open.pop(self, None)
         if getattr(self, "writer", None):
             self.writer.cancel()
             with suppress(asyncio.CancelledError, OSError):
@@ -219,10 +244,24 @@ class Display(AsyncWebsocketConsumer):
                 self.join()
                 return
             if cmd.get("action") == "sync":
-                if not self.control and "view" in cmd:
+                if not self.control and not self.inspector and "view" in cmd:
                     require(cmd["view"] in ("info", *VIEWS))
                     self.view = cmd["view"]
                 self.updated.set()
+                return
+            if self.inspector:
+                if "code" in cmd:
+                    if not room.inspections.paired(cmd["code"]):
+                        await asyncio.sleep(1)
+                        raise ValueError("Incorrect inspection pairing code.")
+                    self.inspection_code = cmd["code"]
+                    self.updated.set()
+                    return
+                require(room.inspections.paired(self.inspection_code), "Pair this inspector first.")
+            if (self.inspector or self.control) and cmd.get("action") in (
+                    "begin_inspection", "cancel_inspection", "finish_inspection"):
+                room.inspections.handle(self, room.tournament, cmd, time.monotonic())
+                room.notify()
                 return
             if not self.control:
                 raise ValueError("Read-only display")
@@ -262,6 +301,10 @@ class Display(AsyncWebsocketConsumer):
                 require(len(event["robots"]) >= 4, "At least four robots are required.")
                 generated = await room.generate_schedule(event["robots"], cmd)
             tournament.apply(cmd, time.monotonic(), generated)
+            if cmd["action"] == "inspect":
+                room.inspections.release(cmd["id"])
+            elif cmd["action"] == "pass_all":
+                room.inspections.open.clear()
             room.animation_started = time.monotonic() if cmd["action"] == "post" and room.result_animations else None
             room.notify()
         except (TypeError, ValueError, LookupError, AttributeError, RecursionError, sqlite3.Error) as error:
@@ -320,7 +363,7 @@ def print_display_links(label, host, port, recommended=False):
     note = "  (Recommended)" if recommended else ""
     for name in DISPLAYS:
         title = name.title()
-        print(f"{label:<12}{title:<10}{base}/{name}{note}", flush=True)
+        print(f"{label:<12}{title:<12}{base}/{name}{note}", flush=True)
         label = ""
 
 
@@ -342,6 +385,9 @@ if __name__ == "__main__":
             addresses = socket.gethostbyname_ex(socket.gethostname())[2]
         except socket.gaierror:
             addresses = []
+        candidates = [ip for ip in [*sorted(wifi), *addresses] if not ip.startswith("127.")]
+        if candidates:
+            room.inspection_url = f"http://{candidates[0]}:{args.port}/inspection"
         for ip in dict.fromkeys([*addresses, *sorted(wifi)]):
             print_display_links("Network", ip, args.port, recommended=ip in wifi)
         if not addresses and not wifi:

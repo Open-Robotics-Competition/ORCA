@@ -46,12 +46,20 @@ Standalone rankings show average alliance score across counted qualifications. [
 
 Use the network URLs printed by the launcher. Remote control tabs require the code printed at startup. Multiple controls can score concurrently. If Windows asks about firewall access, restrict it to the intended private network. This development server uses plain HTTP and a single process. Keep it off public networks.
 
+## Robot inspection
+
+Start the server with `--lan` for phones on the event network. Open **Event setup → Show inspection info** on a paired control. Scan the QR code to join or open the server's **/inspection** address and enter the eight-digit inspection pairing code. The local server generates the QR code offline and prefers the physical Wi-Fi address. With local-only networking, [inspection](http://localhost:8000/inspection) works on the server computer. The inspection code is separate from the control code and expires when the inspection phase closes or the server restarts.
+
+Each inspector can open one robot at a time. **In progress** reserves that robot until the inspector submits, goes back or disconnects. **Incomplete** saves the checked items in the event and its JSON backup. **Pass** requires all 12 checks. Going back without submitting restores the previous status. Operators can also inspect from Event setup, override a single status or use **Mark all as passed**. An override closes affected checklists and supersedes unsaved changes.
+
+Generating a schedule closes the inspection window, even before finalization. Invalidating the draft reopens inspection with a new pairing code.
+
 ## Qualifications
 
 1. From Home choose **Create event** or **Create test event**. Each event has a local unique key. The optional Event ID is reserved for future remote synchronization. The date defaults to today on the control device.
    Test events generate the requested number of robots. Each team draws a prefix from `test_teams.txt` (50%), a 2–5 digit number (35%), or five random letters and digits (15%). Keep one 3–5 letter uppercase word per line in the file. Each team has a 30% chance of entering two or three robots, subject to the remaining roster space. Each robot gets a distinct digit within its team, so HAWK-7 belongs to Team HAWK and is named HAWK Robot 7.
 2. Enter a robot as SPACE-1, a team name of up to 30 characters and a robot name of up to 15. Each Team ID uses one to five uppercase ASCII letters or digits, a hyphen and one digit. Multiple robots can share the team portion and team name. Paste a roster as three tab-separated columns without headers. The roster order breaks ranking ties after normalized RP and total score.
-3. Update inspection status per robot. Pending, Passed, Failed and Reinspection appear live on control displays and the info and pit team lists. Only robots marked Passed enter a newly generated schedule. At least four must pass. Inspection changes clear any pending draft and leave finalized assignments intact. Generated test robots start as Passed.
+3. New robots, including test robots, start at **Not started**. Status changes appear live in Event setup and the audience team lists. Only robots marked **Passed** enter a newly generated schedule. At least four must pass. Control overrides clear a draft and leave finalized match assignments intact.
 4. Generate a standard or round-robin schedule. Only aggregate statistics appear before finalization. Roster edits invalidate the draft. Finalization locks roster assignments and reveals the schedule. The automatic info display stays on the team list until then.
 5. Run a qualification, then review scores. **Post results** shows provisional rank changes. **Save result** commits the result and returns to the schedule. Editing a saved result opens review directly. Discard preserves the previous result. Test events support simulation of the current match or all unplayed qualifications.
 6. Close the event to return to Home on every control. Resume a saved event or archive it under Manage saved events. Archiving is reversible. Sidebar pinning is saved per browser. Each info tab can independently select available views in the upper left.
@@ -91,7 +99,7 @@ After installing the development dependencies below, run `.\build_app.ps1` from 
 
 The default output is `..\release\TournamentManager\TournamentManager.exe`. Distribute the entire TournamentManager folder together. Event databases stay outside the release.
 
-Double-click `TournamentManager.exe` on a trusted private event network. The standalone app enables LAN access by default and prints control and info links for each address. Use the recommended Wi-Fi links on other devices connected to that network. Remote controls require the printed pairing code. Audience displays are read-only and require no code. Run `.\TournamentManager.exe --no-lan` for local-only access or use `--port 8080` to change the port. The target computer does not need Python or Node.js.
+Double-click `TournamentManager.exe` on a trusted private event network. The standalone app enables LAN access by default and prints control, info and inspection links for each address. Use the recommended Wi-Fi links on other devices connected to that network. Remote controls require the printed pairing code. Audience displays are read-only and require no code. Run `.\TournamentManager.exe --no-lan` for local-only access or use `--port 8080` to change the port. The target computer does not need Python or Node.js.
 
 The script refuses to overwrite a release. Use `.\build_app.ps1 -OutputDirectory ..\release-next` for another build. Use `-Python` to specify an interpreter other than `.venv\Scripts\python.exe`.
 

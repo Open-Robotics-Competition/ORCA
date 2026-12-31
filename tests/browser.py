@@ -240,6 +240,54 @@ def check_playoffs(a, info, double, names, screens=None):
     expect(a.get_by_text("Finalize event")).to_be_visible()
 
 
+def check_inspection(a, url, browser, ids):
+    expect(a.get_by_role("heading", name="Event setup")).to_be_visible()
+    a.get_by_text("Show inspection info").click()
+    invite = a.locator(".invite")
+    code = invite.locator("strong").inner_text()
+    assert len(code) == 8 and code.isdigit()
+    expect(invite.locator("img")).to_have_attribute("src", re.compile("^data:image/png"))
+    a.screenshot(path="test-results/inspection-info.png")
+    mobile = browser.new_context(viewport={"width":375,"height":812}, has_touch=True, is_mobile=True)
+    first, second = mobile.new_page(), mobile.new_page()
+    first.goto(url+"/inspection")
+    expect(first.locator("article")).to_have_count(0)
+    first.get_by_label("Inspection pairing code").fill("123")
+    first.get_by_text("Connect", exact=True).click()
+    expect(first.get_by_role("alert")).to_contain_text("Incorrect")
+    first.get_by_label("Inspection pairing code").fill(code)
+    first.get_by_text("Connect", exact=True).click()
+    second.goto(url+"/inspection#"+code)
+    for page in (first,second):
+        expect(page.locator("article")).to_have_count(len(ids))
+        expect(page).to_have_url(url+"/inspection")
+    first.screenshot(path="test-results/inspection-list.png")
+    first.locator("article button").first.tap()
+    expect(second.locator("article button").first).to_be_disabled()
+    second.locator("article button").nth(1).tap()
+    expect(a.get_by_label("Inspection "+ids[0],exact=True)).to_have_value("In progress")
+    expect(a.get_by_label("Inspection "+ids[1],exact=True)).to_have_value("In progress")
+    expect(first.locator("input[type=checkbox]")).to_have_count(12)
+    expect(first.get_by_text("PASS",exact=True)).to_be_disabled()
+    first.locator("section label").nth(1).tap()
+    first.screenshot(path="test-results/inspection-mobile.png",full_page=True)
+    assert first.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    first.get_by_text("INCOMPLETE",exact=True).tap()
+    expect(first.locator("article").first).to_contain_text("Incomplete")
+    second.close()
+    expect(a.get_by_label("Inspection "+ids[1],exact=True)).to_have_value("Not started")
+    a.locator(".inspect-action").first.click()
+    expect(a.locator("input:checked")).to_have_count(1)
+    expect(a.locator("input[type=checkbox]").nth(1)).to_be_checked()
+    for box in a.locator("input[type=checkbox]").all():
+        box.check()
+    a.get_by_text("PASS",exact=True).click()
+    expect(first.locator("article").first).to_contain_text("Passed")
+    a.get_by_text("Mark all as passed").click()
+    expect(first.locator("article .Passed")).to_have_count(len(ids))
+    return first
+
+
 def check(url, browser):
     viewport = {"width": 1280, "height": 800}
     a, b = [browser.new_page(viewport=viewport) for _ in range(2)]
@@ -431,13 +479,14 @@ def check(url, browser):
         expect(page.locator(".team-board")).to_be_visible()
     expect(info.locator(".roster-board b").first).to_have_css("color", "rgb(255, 255, 255)")
     statuses = info.locator(".roster-board .inspection div")
-    expect(statuses.first).to_have_text("Passed")
+    expect(statuses.first).to_have_text("Not started")
     ids = a.locator("tbody tr td b").all_text_contents()
     assert len(set(ids)) == 16
-    for index, status in enumerate(["Failed", "Pending", "Reinspection"]):
+    inspector = check_inspection(a,url,browser,ids)
+    for index, status in enumerate(["Incomplete", "Not started", "Incomplete"]):
         a.get_by_label(f"Inspection {ids[index]}", exact=True).select_option(status)
         expect(statuses.nth(index)).to_have_text(status)
-    expect(a.get_by_label(f"Inspection {ids[0]}", exact=True)).to_have_value("Failed")
+    expect(a.get_by_label(f"Inspection {ids[0]}", exact=True)).to_have_value("Incomplete")
     a.screenshot(path="test-results/roster.png")
     info.screenshot(path="test-results/teams.png")
     # Nine long names guarantee at least one in the visible eight, regardless of rank.
@@ -464,6 +513,8 @@ def check(url, browser):
     a.get_by_label("Iterations").fill("10")
     a.get_by_text("Generate",exact=True).click()
     expect(a.locator(".metrics")).to_be_visible()
+    expect(inspector.locator(".inspection-idle")).to_have_text("NO CURRENT INSPECTION PHASE")
+    inspector.context.close()
     expect(info.locator(".team-board")).to_be_visible()
     a.screenshot(path="test-results/generate.png")
     a.get_by_label("Iterations").fill("20000")

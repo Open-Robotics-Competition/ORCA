@@ -1,0 +1,161 @@
+.inspect-nav {
+  font-weight: 600;
+  gap: 24px;
+  font-size: 16px;
+}
+.inspector {
+  width: min(100%, 660px);
+  margin: auto;
+  padding: 24px 16px;
+  overflow-wrap: anywhere;
+}
+.inspector h1 {
+  font-size: 34px;
+}
+.inspector p,
+.inspector small {
+  color: #c5cfde;
+}
+.inspector input:not([type="checkbox"]) {
+  display: block;
+  margin: 12px 0 20px;
+  width: 100%;
+  background: #191e25;
+  border: 1px solid #465567;
+  color: white;
+  cursor: text;
+}
+.inspector button,
+.inspector input:not([type="checkbox"]) {
+  min-height: 52px;
+  font-size: 17px;
+}
+.inspector article,
+.inspect-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.inspector article,
+.inspector section {
+  background: #1c232b;
+  border: 1px solid #333f4c;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.inspector article b {
+  font-size: 21px;
+}
+.inspector article small {
+  display: block;
+  font-size: 15px;
+  margin: 4px 0 9px;
+}
+.inspector article strong,
+.inspector h2 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.inspector h2 {
+  color: var(--gold);
+  margin: 0 0 10px;
+}
+.inspect-action {
+  background: #356997;
+}
+.inspector section label {
+  display: flex;
+  gap: 14px;
+  min-height: 58px;
+  padding: 14px 0;
+  align-items: center;
+  cursor: pointer;
+  font-size: 17px;
+  line-height: 1.4;
+  touch-action: manipulation;
+}
+.inspector label + label {
+  border-top: 1px solid #35414e;
+}
+.inspector input[type="checkbox"] {
+  min-height: 0;
+  width: 27px;
+  height: 27px;
+  margin: 0;
+  flex: none;
+  accent-color: #45e2af;
+}
+.inspector progress {
+  width: 100%;
+  height: 12px;
+  accent-color: #45e2af;
+  margin-bottom: 20px;
+}
+.inspect-submit {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 6px 0 max(16px, env(safe-area-inset-bottom));
+}
+.inspect-submit button {
+  padding: 0 6px;
+}
+.inspect-submit button:first-child {
+  color: var(--gold);
+}
+.inspector.pairing {
+  max-width: 460px;
+  margin: 8vh auto;
+}
+.inspector.pairing button {
+  width: 100%;
+}
+.inspection-idle {
+  min-height: 80dvh;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 28px;
+  text-align: center;
+  font: min(6vw, 38px) Field;
+  padding: 16px;
+}
+.inspection-idle img {
+  width: min(58vw, 300px);
+}
+.invite {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.invite img {
+  width: 222px;
+  image-rendering: pixelated;
+}
+.invite strong {
+  display: block;
+  font-size: 32px;
+  color: var(--gold);
+  letter-spacing: 0.1em;
+  margin: 8px 0;
+}
+.inspection-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.inspection-actions select,
+.roster-board .inspection div {
+  text-transform: uppercase;
+}
+.inspection-actions select {
+  font-size: 14px;
+}
+.roster-board .inspection div {
+  font-size: min(2.3dvh, 1.18vw);
+}

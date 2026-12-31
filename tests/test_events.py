@@ -87,6 +87,7 @@ class EventTests(unittest.TestCase):
         self.send("new", name="Local", date="2026-01-01", game="LIFTOFF", test=test, count=7)
         if not test:
             self.send("roster", robots=samples(7))
+        self.send("pass_all")
         self.send("generate", generate(self.t.event["robots"], "Standard", 3, 5, 42))
         for control in (False, True):
             event = self.t.snapshot(0, control)["event"]
@@ -152,7 +153,7 @@ class EventTests(unittest.TestCase):
 
     def test_inspections(self):
         robots = samples(7)
-        for i,status in zip([0,3,6],["Failed","Pending","Reinspection"]):
+        for i,status in zip([0,3,6],["Incomplete","Not started","Incomplete"]):
             robots[i]["status"] = status
         for mode in ["Standard","Round-robin"]:
             rows,_ = generate(robots, mode, 1, 3, 42)
@@ -163,9 +164,9 @@ class EventTests(unittest.TestCase):
 
     def test_event(self):
         self.setup_schedule()
-        self.send("inspect", id=self.t.event["robots"][0]["id"], status="Failed")
+        self.send("inspect", id=self.t.event["robots"][0]["id"], status="Incomplete")
         robot = self.t.snapshot(0,False)["event"]["robots"][0]
-        self.assertEqual(robot["status"], "Failed")
+        self.assertEqual(robot["status"], "Incomplete")
         self.assertEqual(set(robot), {"id", "team", "name", "status"})
         self.send("run", number=1)
         self.send("simulate")
@@ -187,7 +188,7 @@ class EventTests(unittest.TestCase):
         self.assertTrue(all(r["matches_played"] == 3 for r in self.t.snapshot(0,True)["event"]["rankings"]))
         clone = restore(backup(self.t.event))
         self.assertEqual(clone["schedule"], self.t.event["schedule"])
-        self.assertEqual(clone["robots"][0]["status"],"Failed")
+        self.assertEqual(clone["robots"][0]["status"],"Incomplete")
 
     def test_official_isolation(self):
         self.setup_schedule(False)

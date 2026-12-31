@@ -8,6 +8,12 @@ export const displays = {
 };
 export type Display = keyof typeof displays;
 export const isInfo = location.pathname.split("/")[1] === "info";
+export const isInspection = location.pathname.split("/")[1] === "inspection";
+const pairingKey = isInspection ? "inspection-pair" : "pair";
+if (isInspection && location.hash) {
+  sessionStorage.setItem(pairingKey, location.hash.slice(1));
+  history.replaceState(null, "", "/inspection");
+}
 if (isInfo && Object.hasOwn(displays, location.hash.slice(1))) {
   sessionStorage.setItem("display", location.hash.slice(1));
   history.replaceState(null, "", "/info");
@@ -19,7 +25,13 @@ type Score = {
   indicators: [string, boolean][];
   breakdown: (string | number | boolean | null)[][];
 };
-export type Robot = { id: string; team: string; name: string; status: string };
+export type Robot = {
+  id: string;
+  team: string;
+  name: string;
+  status: string;
+  checks?: number[];
+};
 export type Entry = Robot & {
   rank: number;
   newRank: number;
@@ -109,6 +121,9 @@ type ResultCard = Record<
   { teams: number[]; total: number; points: [string, number][] }
 > & { number: number | string; label: string };
 export type State = {
+  invitation?: { code: string; qr: string; url: string };
+  inspecting?: string;
+  inProgress?: string[];
   display?: Display;
   projected?: boolean;
   held?: boolean;
@@ -159,10 +174,14 @@ export function useSession() {
       received = 0;
     function connect() {
       const ws = new WebSocket(
-        "ws://" + location.host + "/ws/" + (isInfo ? "info" : "control"),
+        "ws://" +
+          location.host +
+          "/ws/" +
+          (isInfo ? "info" : isInspection ? "inspection" : "control"),
       );
       socket.current = ws;
       let restoring: string | null = null;
+      let attemptedPairing = false;
       ws.onopen = () => {
         const view = sessionStorage.getItem("display");
         if (
@@ -200,14 +219,17 @@ export function useSession() {
           return;
         }
         if (data.error) {
-          sessionStorage.removeItem("pair");
+          if (data.error.includes("pairing code"))
+            sessionStorage.removeItem(pairingKey);
           setError(data.error);
           return;
         }
         if (data.pair) {
+          setState(undefined);
           setPair(true);
-          const code = sessionStorage.getItem("pair");
-          if (code) ws.send(JSON.stringify({ code }));
+          const code = sessionStorage.getItem(pairingKey);
+          if (code && !attemptedPairing) ws.send(JSON.stringify({ code }));
+          attemptedPairing = true;
           return;
         }
         received = performance.now();
@@ -266,7 +288,7 @@ export function useSession() {
     );
   };
   function login(code: string) {
-    sessionStorage.setItem("pair", code);
+    sessionStorage.setItem(pairingKey, code);
     setError("");
     if (socket.current?.readyState === WebSocket.OPEN)
       socket.current.send(JSON.stringify({ code }));

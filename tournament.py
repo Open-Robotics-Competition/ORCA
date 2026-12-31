@@ -4,6 +4,7 @@ import playoffs
 from copy import copy, deepcopy
 
 from events import Store, create, legacy, metadata, require, restore, roster, samples, STATUSES
+from events import CHECK_COUNT, inspection_checks
 from games import simulate, summarize
 from qualification.ratings import offensive_ratings
 from match import Practice
@@ -59,6 +60,13 @@ class Tournament:
 
     def dispatch(self, cmd, now, generated):
         action, m, e = cmd["action"], self.match, self.event
+        if action == "finish_inspection":
+            require(e and not e["schedule"] and not e["draft"])
+            checks = inspection_checks(cmd["checks"])
+            require(cmd["status"] in ("Passed", "Incomplete"))
+            require(cmd["status"] != "Passed" or len(checks) == CHECK_COUNT, "Complete every check to pass.")
+            self.update_inspections(cmd["id"], cmd["status"], checks)
+            return
         if m.stage != "idle":
             if self.number:
                 require(action != "simulate" or e["test"], "Simulation is restricted to test events.")
@@ -140,10 +148,11 @@ class Tournament:
             require(not rows or updated["game"] == e["game"])
             self.event = dict(e, **updated)
         elif action == "inspect":
-            require(cmd["status"] in STATUSES and any(r["id"] == cmd["id"] for r in robots))
-            self.event = dict(e, draft=None, metrics=e["metrics"] if rows else None,
-                              robots=[dict(r,status=cmd["status"]) if r["id"] == cmd["id"] else r
-                                         for r in robots])
+            require(cmd["status"] in STATUSES and isinstance(cmd["id"], str))
+            self.update_inspections(cmd["id"], cmd["status"])
+        elif action == "pass_all":
+            require(not rows)
+            self.update_inspections(None, "Passed")
         elif action == "roster":
             require(not rows, "The finalized schedule locks robot assignments.")
             self.event = dict(e, robots=roster(cmd["robots"]), draft=None, metrics=None)
@@ -183,6 +192,20 @@ class Tournament:
                     self.remember(i)
         else:
             raise ValueError("Unknown event action.")
+
+    def update_inspections(self, identity, status, checks=None):
+        e = self.event
+        require(identity is None or any(r["id"] == identity for r in e["robots"]), "Robot unavailable.")
+        robots = []
+        for robot in e["robots"]:
+            if identity is None or robot["id"] == identity:
+                robot = dict(robot, status=status)
+                if status == "Incomplete" and checks is not None:
+                    robot["checks"] = checks
+                elif status != "Incomplete":
+                    robot.pop("checks", None)
+            robots.append(robot)
+        self.event = dict(e, robots=robots, draft=None, metrics=e["metrics"] if e["schedule"] else None)
 
     def remember(self, number):
         # Store references only. A replay has its own history index, while
