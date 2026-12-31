@@ -169,6 +169,9 @@ def check_playoffs(a, info, double, names, screens=None):
         expect(queue.locator(".queue-title").last).to_have_text(key+"ON DECK")
     click("Run")
     expect(info.locator(".match-id")).to_have_text(key)
+    if screens:
+        expect(pit.locator(".bracket [aria-current] > text").first).to_have_text(key)
+        pit.screenshot(path="test-results/pit-bracket.png")
     headings = ["Alliance 4", "Alliance 5"] if double else ["Alliance 1", "Alliance 8"]
     expect(info.locator(".preview .alliance-heading")).to_have_text(headings)
     destinations = ["MATCH 5", "MATCH 7"] if double else ["MATCH SF1", "ELIMINATED"]
@@ -208,9 +211,12 @@ def check_playoffs(a, info, double, names, screens=None):
         expect(queue.locator(".recent-card").first.locator("svg")).to_have_count(0)
         expect(queue.locator(".queue-title").last).to_have_text(key+"-2ON DECK")
         expect(pit.locator(".bracket")).to_be_visible()
+        expect(pit.locator(".bracket [aria-current]")).to_have_count(0)
         queue.screenshot(path="test-results/queue-playoffs.png")
     click("Run "+key+"-2")
     expect(info.locator(".match-id")).to_have_text(key+"-2")
+    if screens:
+        expect(pit.locator(".bracket [aria-current] > text").first).to_have_text(key+"-2")
     click("Simulate current match")
     click("Save result")
     click("Simulate non-finals")
@@ -484,6 +490,10 @@ def check(url, browser):
     expect(queue.locator(".queue-team")).to_have_count(24)
     assert all(team in names for team in queue.locator(".queue-team").all_text_contents())
     queue.screenshot(path="test-results/queue-on-field.png")
+    current_row = pit.locator(".board-row[aria-current]")
+    expect(current_row).to_contain_text("Q1")
+    expect(current_row).to_contain_text("ON FIELD")
+    pit.screenshot(path="test-results/pit-schedule.png")
     info.screenshot(path="test-results/qualification.png")
     a.get_by_text("Start match").click()
     a.get_by_text("End match").click()
@@ -502,7 +512,9 @@ def check(url, browser):
     assert len(ranks) == 4 and all(rank.isdecimal() for rank in ranks)
     info.screenshot(path="test-results/qualification-result.png")
     expect(pit.locator(".split")).to_be_visible()
+    expect(current_row).to_be_in_viewport()
     a.get_by_text("Save result").click()
+    expect(current_row).to_have_count(0)
     expect(queue.locator(".recent-title")).to_contain_text("Q1")
     scores = list(map(int, queue.locator(".recent-side strong").all_text_contents()))
     for i, row in enumerate(queue.locator(".recent-side").all()):
@@ -574,14 +586,14 @@ def check(url, browser):
     for page in (pit, queue):
         expect(page.locator(".podium")).to_be_visible()
     expect(field.locator(".results .match-id")).to_have_text(re.compile("^F"))
-    for page in (field, pit, queue):
-        page.close()
     click_without_dialog(a, "Close event")
     a.get_by_text("Import event",exact=True).click()
     expect(a.get_by_role("combobox", name="Game", exact=True)).to_have_value("OVERLOAD")
     a.locator("input[accept='.json']").set_input_files(download.value.path())
     expect(a.get_by_text("Qualifications complete")).to_be_visible()
-    check_playoffs(a,info,True,names)
+    check_playoffs(a,info,True,names,(field,pit,queue))
+    for page in (field, pit, queue):
+        page.close()
     a.get_by_text("Close event",exact=True).click()
     a.get_by_text("Manage saved events",exact=True).click()
     expect(a.locator(".folder-path")).to_contain_text("OpenRoboticsCompetition")

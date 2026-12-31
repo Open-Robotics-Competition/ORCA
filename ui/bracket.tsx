@@ -138,7 +138,13 @@ export function isConditionalFinal(p: Playoff, m: ElimMatch) {
   );
 }
 
-export function Bracket({ e }: { e: Tournament }) {
+export function Bracket({
+  e,
+  onField,
+}: {
+  e: Tournament;
+  onField?: string | number | null;
+}) {
   const p = e.playoff!,
     compact = p.kind === "double" && p.count > 4;
   const rows = p.rows.filter((m) => !m.skipped);
@@ -217,7 +223,9 @@ export function Bracket({ e }: { e: Tournament }) {
       })}
       {rows.map((m, i) => {
         const [x, y] = coords[i],
-          last = m.history.at(-1);
+          current = m.key === onField,
+          matchLabel = current ? m.next : m.label,
+          last = current ? undefined : m.history.at(-1);
         const background = last
           ? m.replay
             ? "#66532b"
@@ -229,6 +237,7 @@ export function Bracket({ e }: { e: Tournament }) {
         return (
           <g
             key={m.key}
+            aria-current={current || undefined}
             transform={"translate(" + x + " " + y + ")"}
             textAnchor="middle"
             className={
@@ -246,9 +255,9 @@ export function Bracket({ e }: { e: Tournament }) {
             <text
               x={-w * 0.39}
               y={size * 0.34}
-              fontSize={Math.min(size * 1.18, (w * 0.31) / m.label.length)}
+              fontSize={Math.min(size * 1.18, (w * 0.31) / matchLabel.length)}
             >
-              {m.label}
+              {matchLabel}
             </text>
             {[m.red, m.blue].map((n, j) => {
               const label = slot(n, m.sources[j]);

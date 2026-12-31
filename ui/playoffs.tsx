@@ -487,9 +487,17 @@ function SelectionBoard({ e }: { e: Tournament }) {
     </div>
   );
 }
-export function PlayoffBoard({ e, view }: { e: Tournament; view: string }) {
+export function PlayoffBoard({
+  e,
+  view,
+  onField,
+}: {
+  e: Tournament;
+  view: string;
+  onField: number | string | null;
+}) {
   if (view === selectionPage) return <SelectionBoard e={e} />;
-  if (view === bracketPage) return <Bracket e={e} />;
+  if (view === bracketPage) return <Bracket e={e} onField={onField} />;
   return (
     <div className="podium">
       {[1, 0, 2].map((i) => (

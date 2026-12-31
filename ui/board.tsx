@@ -9,30 +9,52 @@ function rowClass(index: number) {
 
 function WindowRows({
   count,
+  pinned,
   render,
 }: {
   count: number;
+  pinned?: number;
   render: (i: number) => React.ReactNode;
 }) {
+  const fixed = count > 8 ? pinned : undefined;
+  const scrolling = fixed === undefined ? count : count - 1;
   const [start, set] = useState(0);
   useEffect(() => {
     set(0);
     if (count <= 8) return;
-    const id = setInterval(() => set((i) => (i + 1) % count), 3000);
+    const id = setInterval(() => set((i) => (i + 1) % scrolling), 3000);
     return () => clearInterval(id);
-  }, [count]);
+  }, [count, fixed, scrolling]);
   return (
-    <div className="viewport">
-      <div className={count > 8 ? "rolling" : ""} key={start}>
-        {Array.from({ length: Math.min(count, 9) }, (_, offset) =>
-          render((start + offset) % count),
-        )}
+    <>
+      {fixed !== undefined && render(fixed)}
+      <div
+        className="viewport"
+        style={fixed !== undefined ? { height: "70dvh" } : undefined}
+      >
+        <div className={count > 8 ? "rolling" : ""} key={start}>
+          {Array.from(
+            { length: Math.min(scrolling, fixed === undefined ? 9 : 8) },
+            (_, offset) => {
+              const i = (start + offset) % scrolling;
+              return render(fixed === undefined ? i : (fixed + 1 + i) % count);
+            },
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
-export function Board({ e, view }: { e: Tournament; view: string }) {
+export function Board({
+  e,
+  view,
+  onField,
+}: {
+  e: Tournament;
+  view: string;
+  onField: number | string | null;
+}) {
   const played = e.rankings.filter((r) => r.matches_played > 0);
   const mark = (
     <img alt={e.game} src={"/" + e.game.toLowerCase() + "_logo.png"} />
@@ -84,15 +106,25 @@ export function Board({ e, view }: { e: Tournament; view: string }) {
           </div>
           <WindowRows
             count={e.schedule.length}
+            pinned={typeof onField === "number" ? onField - 1 : undefined}
             render={(i) => {
               const m = e.schedule[i];
+              const current = onField === i + 1;
               return (
-                <div className={rowClass(i) + " " + color(m)} key={i}>
+                <div
+                  className={rowClass(i) + " " + color(m)}
+                  key={i}
+                  aria-current={current || undefined}
+                >
                   <span>Q{i + 1}</span>
                   <span>{pair(e, m, "red")}</span>
                   <span>{pair(e, m, "blue")}</span>
                   <span>
-                    {m.result ? m.result.red + "–" + m.result.blue : "0-0"}
+                    {current
+                      ? "ON FIELD"
+                      : m.result
+                        ? m.result.red + "–" + m.result.blue
+                        : "0-0"}
                   </span>
                 </div>
               );

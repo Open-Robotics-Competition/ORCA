@@ -411,6 +411,7 @@ function Audience({
   const selected =
     display === "info" && choices.includes(view) ? view : "Automatic";
   const overview = display === "pit" || display === "queue";
+  const onField = display === "pit" && !s.editing ? s.number : null;
   const board =
     selected !== "Automatic"
       ? selected
@@ -458,9 +459,9 @@ function Audience({
         <Queue s={s} e={e} />
       ) : stage === "idle" && e ? (
         [selectionPage, bracketPage, resultsPage].includes(board) ? (
-          <PlayoffBoard e={e} view={board} />
+          <PlayoffBoard e={e} view={board} onField={onField} />
         ) : (
-          <Board e={e} view={board} />
+          <Board e={e} view={board} onField={onField} />
         )
       ) : stage === "idle" ? (
         <div className="standby">
