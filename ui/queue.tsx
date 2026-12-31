@@ -1,4 +1,5 @@
 import { isConditionalFinal, slot } from "./bracket";
+import { useResultRevealed } from "./resultAnimation";
 import type { State, Tournament } from "./session";
 import "./queue.css";
 
@@ -64,7 +65,15 @@ function upcoming(s: State, e: Tournament) {
 }
 
 export function Queue({ s, e }: { s: State; e: Tournament }) {
-  const recent = s.recent ?? [];
+  const revealed = useResultRevealed(s);
+  const recent = [...(s.recent ?? [])];
+  if (s.posted && revealed) {
+    // A correction replaces the latest attempt. A replay is a separate result.
+    const index = recent.findIndex((m) => m.number === s.number);
+    if (s.editing && index >= 0) recent.splice(index, 1);
+    recent.unshift(s.posted);
+    recent.length = Math.min(recent.length, 4);
+  }
   return (
     <div className="queue-board">
       <article>

@@ -100,6 +100,24 @@ class EventTests(unittest.TestCase):
         self.assertEqual(offensive_ratings(((1,2,20),)), (0,10,10))
         self.assertEqual(offensive_ratings(((1,2,28),(1,2,32),(1,3,40),(2,3,50))), (0,10,20,30))
 
+    def test_posted_queue_result(self):
+        self.setup_schedule()
+        self.send("run", number=2)
+        self.send("simulate")
+        self.assertNotIn("posted", self.t.display_snapshot(0, "queue"))
+        self.send("post")
+        queue = self.t.display_snapshot(0, "queue")
+        self.assertEqual(queue["posted"]["label"], "Q2")
+        self.assertEqual(queue["recent"], [])
+        self.assertIsNone(queue["event"]["schedule"][1]["result"])
+        self.send("edit")
+        self.assertNotIn("posted", self.t.display_snapshot(0, "queue"))
+        self.send("post")
+        self.send("save")
+        saved = self.t.display_snapshot(0, "queue")
+        self.assertNotIn("posted", saved)
+        self.assertEqual(saved["recent"], [queue["posted"]])
+
     def test_display_save_order(self):
         self.setup_schedule()
         preview = self.t.display_snapshot(0, "field")

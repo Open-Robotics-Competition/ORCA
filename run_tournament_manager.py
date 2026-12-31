@@ -65,6 +65,7 @@ class Room:
         self.tournament = None
         self.clients = set()
         self.result_animations = True
+        self.animation_started = None
         self.folder = None
         self.picking = False
 
@@ -184,6 +185,8 @@ class Display(AsyncWebsocketConsumer):
             self.updated.clear()
             state = room.tournament.display_snapshot(time.monotonic(), self.scope["path"].split("/")[-1])
             state["resultAnimations"] = room.result_animations
+            if state.get("posted") and room.animation_started is not None:
+                state["animationElapsed"] = (time.monotonic() - room.animation_started) * 1000
             if self.control:
                 state["controls"] = sum(c.control for c in room.clients)
                 if self.local and room.folder and not room.tournament.event:
@@ -222,6 +225,8 @@ class Display(AsyncWebsocketConsumer):
             if cmd.get("action") == "result_animations":
                 require(type(cmd["enabled"]) is bool)
                 room.result_animations = cmd["enabled"]
+                if not room.result_animations:
+                    room.animation_started = None
                 room.notify()
                 return
             tournament = room.tournament
@@ -249,6 +254,7 @@ class Display(AsyncWebsocketConsumer):
                 require(len(event["robots"]) >= 4, "At least four robots are required.")
                 generated = await room.generate_schedule(event["robots"], cmd)
             tournament.apply(cmd, time.monotonic(), generated)
+            room.animation_started = time.monotonic() if cmd["action"] == "post" and room.result_animations else None
             room.notify()
         except (TypeError, ValueError, LookupError, AttributeError, RecursionError, sqlite3.Error) as error:
             self.updated.set()

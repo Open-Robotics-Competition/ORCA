@@ -199,6 +199,8 @@ def check_playoffs(a, info, double, names, screens=None):
     expect(info.locator(".alliance-status")).to_have_text(["MATCH " + key.removeprefix("M") + "-2"] * 2)
     expect(info.locator(".match-id")).to_have_text(key+"-1")
     info.screenshot(path="test-results/replay.png")
+    if screens:
+        expect(queue.locator(".recent-title").first).to_have_text(key+"-1TIE")
     click("Save result")
     if screens:
         expect(field.locator(".results .match-id")).to_have_text(key+"-1")
@@ -488,7 +490,12 @@ def check(url, browser):
     expect(info.locator(".calculating-label")).to_be_visible()
     a.get_by_text("Simulate current match").click()
     a.get_by_text("Post results").click()
+    expect(info.locator(".result-animation")).to_be_visible()
+    queue.reload()
+    expect(queue.locator(".queue-title").last).to_have_text("Q1ON FIELD")
+    expect(queue.locator(".recent-card")).to_have_count(0)
     check_animation(info)
+    expect(queue.locator(".recent-title")).to_contain_text("Q1")
     expect(info.locator(".rank-change")).to_have_count(4)
     expect(a.get_by_text("Simulate current match")).to_have_count(0)
     ranks = info.locator(".rank-change > span:nth-child(2)").all_text_contents()
@@ -518,10 +525,13 @@ def check(url, browser):
     a.get_by_text("Save result").click()
     # End Q2 scoreless so the board shows both record formats together.
     a.get_by_text("Run", exact=True).nth(1).click()
+    a.get_by_text("Animation on", exact=True).click()
     a.get_by_text("Start match").click()
     a.get_by_text("End match").click()
     a.get_by_text("Post results").click()
+    expect(queue.locator(".recent-title").first).to_have_text("Q2TIE", timeout=2000)
     a.get_by_text("Save result").click()
+    a.get_by_text("Animation off", exact=True).click()
     for view in ("Schedule & rankings", "Rankings"):
         info.get_by_label("Display view").select_option(view)
         records = info.locator(".ranking-record")

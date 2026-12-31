@@ -100,12 +100,15 @@ export type Tournament = EventInfo & {
     maximum: number;
   };
 };
+type ResultCard = Record<
+  "red" | "blue",
+  { teams: number[]; total: number; points: [string, number][] }
+> & { number: number | string; label: string };
 export type State = {
   held?: boolean;
-  recent?: (Record<
-    "red" | "blue",
-    { teams: number[]; total: number; points: [string, number][] }
-  > & { label: string })[];
+  recent?: ResultCard[];
+  posted?: ResultCard;
+  animationElapsed?: number;
   resultAnimations: boolean;
   saved: (EventInfo & { archived: boolean })[];
   folder?: { path: string; fixed: boolean; default: boolean };

@@ -215,13 +215,26 @@ class Tournament:
             return state
         p = public["playoff"]
         if view == "queue":
-            state["recent"] = []
-            for _, label, outcome, lineup in self.results(public):
-                details = summarize(public["game"], outcome["scores"]) if outcome["scores"] else {}
-                state["recent"].append(dict(label=label, **{
-                    side:dict(teams=lineup[side], total=outcome[side],
+            def card(number, label, lineup, details, totals):
+                return dict(number=number, label=label, **{
+                    side:dict(teams=lineup[side], total=totals[side],
                               points=[[r[0], r[-1]] for r in details.get(side, {}).get("breakdown", [])])
-                    for side in ("red", "blue")}))
+                    for side in ("red", "blue")})
+
+            state["recent"] = []
+            for number, label, outcome, lineup in self.results(public):
+                details = summarize(public["game"], outcome["scores"]) if outcome["scores"] else {}
+                state["recent"].append(card(number, label, lineup, details, outcome))
+            if self.number and self.match.stage == "results":
+                if p:
+                    label = state["elim"]["label"]
+                    lineup = {side:p["pairs"][state["elim"][side]-1] for side in ("red","blue")}
+                else:
+                    label = f"Q{self.number}"
+                    lineup = public["schedule"][self.number-1]
+                details = state["scores"]
+                totals = {side:details[side]["total"] for side in ("red","blue")}
+                state["posted"] = card(self.number, label, lineup, details, totals)
             return state
         if self.match.stage != "idle" or not public["schedule"] or (p and not p["started"]):
             return state

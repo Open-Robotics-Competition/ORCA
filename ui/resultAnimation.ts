@@ -19,6 +19,22 @@ const overload: Clips = {
 };
 const games: Record<string, Clips> = { OVERLOAD: overload, LIFTOFF: overload };
 
+// Queue displays follow the same reveal time without loading the GIFs.
+export function useResultRevealed(s: State) {
+  const id = s.run + ":" + s.revision;
+  const [finished, setFinished] = useState<string>();
+  const remaining =
+    s.posted && s.animationElapsed !== undefined
+      ? (games[s.game]?.[outcome(s)].ms ?? 0) - s.animationElapsed
+      : 0;
+  useEffect(() => {
+    if (remaining <= 0 || finished === id) return;
+    const timer = window.setTimeout(() => setFinished(id), remaining);
+    return () => clearTimeout(timer);
+  }, [id, remaining, finished]);
+  return remaining <= 0 || finished === id;
+}
+
 // Cache compressed bytes, not running images. A new URL starts each post at frame one.
 const files = new Map<string, Promise<Blob>>();
 function load(src: string) {

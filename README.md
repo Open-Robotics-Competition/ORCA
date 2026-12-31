@@ -38,7 +38,7 @@ For devices on a trusted private network run
 | [Info](http://localhost:8000/info) | The original audience display. Automatic follows tournament phases and switches to match coverage. Use the selector to pin a view. |
 | [Field](http://localhost:8000/field) | Shows the season logo between phases, previews the first match, follows match play, then holds the saved breakdown until the next match or phase. |
 | [Pit](http://localhost:8000/pit) | Follows inspection, schedule and rankings, final qualification standings, alliance selection, bracket and podium without match interruptions. |
-| [Queueing](http://localhost:8000/queue) | Shows up to six upcoming matches by team ID with ON FIELD on the right and ON DECK beside it, plus the last four saved results. Follows Pit outside match phases. |
+| [Queueing](http://localhost:8000/queue) | Shows up to six upcoming matches by team ID with ON FIELD on the right and ON DECK beside it, plus the last four results. Posted scores appear when the animation ends or immediately if animations are off. Follows Pit outside match phases. |
 
 Standalone rankings show average alliance score across counted qualifications. [Offensive Power Rating (OPR)](https://blog.thebluealliance.com/2017/10/05/the-math-behind-opr-an-introduction/) estimates each robot's contribution by fitting pairs to saved alliance scores, including surrogate appearances. Robots that always play together split their estimated contribution equally.
 
