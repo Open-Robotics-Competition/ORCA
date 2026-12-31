@@ -152,6 +152,7 @@ export function Board({
           <div className="board-head">
             <span>Rank</span>
             <span>Team</span>
+            {view === "Rankings" && <span>RP</span>}
             <span>W/L</span>
             {view === "Rankings" && (
               <>
@@ -159,13 +160,16 @@ export function Board({
                 <span>OPR</span>
               </>
             )}
-            <span>RP</span>
+            {view !== "Rankings" && <span>RP</span>}
           </div>
           <WindowRows
             count={played.length}
             render={(i) => {
               const r = played[i];
               const robot = e.robots[r.number - 1];
+              const rp = (
+                <span className="ranking-rp">{r.normalized_rp.toFixed(2)}</span>
+              );
               return (
                 <div key={i} className={rowClass(i)}>
                   <span>{r.rank}</span>
@@ -180,6 +184,7 @@ export function Board({
                     </small>
                     <small>{robot.name}</small>
                   </div>
+                  {view === "Rankings" && rp}
                   <span className="ranking-record">
                     <span>{r.wins}</span>-
                     <span>
@@ -195,7 +200,7 @@ export function Board({
                       <span>{r.opr.toFixed(2)}</span>
                     </>
                   )}
-                  <span>{r.normalized_rp.toFixed(2)}</span>
+                  {view !== "Rankings" && rp}
                 </div>
               );
             }}

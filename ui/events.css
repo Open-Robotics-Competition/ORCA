@@ -378,19 +378,20 @@
   text-align: center;
 }
 .board-row > span:first-child,
-.board-row > span:last-child {
+.board-row > span:last-child:not(.standing *),
+.board-row > .ranking-rp {
   font-size: min(2.9dvh, 1.8vw);
 }
 .standing :is(.board-head, .board-row) {
   grid-template-columns: 15% 49% 18% 18%;
 }
 .board:not(.split) .standing :is(.board-head, .board-row) {
-  grid-template-columns: 9% 35% 14% 16% 14% 12%;
+  grid-template-columns: 9% 35% 12% 14% 16% 14%;
 }
 .board:not(.split)
   .standing
   :is(.board-head, .board-row)
-  > span:nth-child(n + 4) {
+  > span:nth-child(n + 3) {
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -416,7 +417,10 @@
 .ranking-record > :first-child {
   text-align: right;
 }
-.standing .board-row > span:last-child {
+.ranking-record > :last-child {
+  text-align: left;
+}
+.standing .ranking-rp {
   color: var(--gold);
 }
 .team-board {

@@ -566,7 +566,9 @@ def check(url, browser):
     expect(a.get_by_text("Qualifications complete")).to_be_visible()
     expect(info.locator(".board:not(.split) .standing")).to_be_visible()
     for page in (info, pit, queue):
-        expect(page.locator(".standing .board-head")).to_contain_text("OPR")
+        expect(page.locator(".standing .board-head > span")).to_have_text(
+            ["Rank", "Team", "RP", "W/L", "Avg score", "OPR"])
+        expect(page.locator(".standing .board-row").first.locator(":scope > :nth-child(3)")).to_have_class("ranking-rp")
     pit.screenshot(path="test-results/pit.png")
     a.screenshot(path="test-results/schedule.png")
     info.screenshot(path="test-results/board.png")
