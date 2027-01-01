@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block content %}
+<small>{{ user.email }}</small><h1>My teams/events</h1>
+<div class="bar">
+{% if dev_mode and user.is_superuser %}
+<form class="inline" method="post" action="{% url 'demo' %}">{% csrf_token %}
+<select aria-label="Test game" name="game"><option>OVERLOAD</option><option>LIFTOFF</option></select>
+<button>Create test event</button></form>
+{% endif %}</div>
+<div class="grid"><div><div class="bar"><h2>My teams</h2><a class="btn" href="{% url 'new_team' %}">+ Create team</a></div>
+<section>{% for team in teams %}<a class="row" href="{% url 'team' team.pk %}"><b>{{ team.prefix }}</b><span class="grow">{{ team.name }}</span><small>{% if team.owner_id == user.pk %}Owner{% else %}Manager{% endif %}</small>→</a>{% empty %}<p>Create a team to add your first robot.</p>{% endfor %}</section></div>
+<div><div class="bar"><h2>My events</h2><a class="btn" href="{% url 'new_event' %}">+ Create event</a></div>
+<section>{% for event in events %}{% include "event_row.html" %}{% empty %}<p>Events you organize will appear here.</p>{% endfor %}</section></div></div>
+<div class="bar"><h2>My registrations</h2><a href="{% url 'events' %}">Browse events →</a></div>
+<section>{% for entry in entries %}<a class="row" href="{{ entry.event.get_absolute_url }}"><b>{{ entry.robot.identifier }}</b><span class="grow">{{ entry.event.name }}</span><em>{{ entry.get_status_display }}</em></a>{% empty %}<p>No robots registered yet.</p>{% endfor %}</section>{% endblock %}

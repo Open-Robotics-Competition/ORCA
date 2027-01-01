@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block content %}
+<small>{{ event.public_id }}</small><h1>{% if control %}Resume tournament{% else %}Start event{% endif %}</h1>
+<a href="{{ event.get_absolute_url }}">{{ event.name }} →</a>
+{% if control %}
+<section><h2>Remote event · Control</h2>
+<p>Open Control and enter the passcode, or scan the QR code. Control can share Inspector and Info access.</p>
+<div class="inline"><img src="{{ control.qr }}" alt="Control login QR" width="160">
+<div><h2>{{ control.code }}</h2><a class="btn" href="{{ control.url }}">Open Control</a></div></div>
+{% if host.base %}<p>Correction in progress. Published results remain visible until review.</p>{% endif %}
+</section>
+{% elif host %}
+<section><h2>Remote event completed</h2><p>Reopening creates new access codes. Changes require admin review.</p>
+<form method="post">{% csrf_token %}<button name="action" value="reopen">Reopen for corrections</button></form></section>
+{% else %}
+<div class="grid">
+<section><h2>Connect local server</h2><p>Run matches on the venue PC with offline support and optional live updates.</p>
+<a class="btn" href="{% url 'connect' event.pk %}">Connect local server</a></section>
+<section><h2>Initialize remote event</h2>
+{% if available %}<p>The platform runs the competition with the confirmed roster. Initializing locks remote hosting and cancels unused venue codes.</p>
+<form method="post">{% csrf_token %}<button name="action" value="initialize">Initialize remote event</button></form>
+{% elif local %}<p>This event is linked to a local venue.</p>
+{% else %}<p>Remote hosting becomes available after approval and registration close.</p>{% endif %}</section></div>
+{% endif %}{% endblock %}

@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block content %}<section class="compact">
+<small>ORCA ACCOUNT</small><h1>Log in</h1><form method="post">{% csrf_token %}
+{% include "fields.html" %}<input type="hidden" name="next" value="{{ next }}">
+<button>Log in</button></form><p>New here? <a href="{% url 'signup' %}">Create an account</a></p></section>{% endblock %}

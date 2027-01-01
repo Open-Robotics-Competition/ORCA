@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block content %}
+<small>ORGANIZER</small><h1>{% if editing %}Edit event{% else %}Create event{% endif %}</h1>
+<p>All events must be reviewed before being publicly listed. All registration times are in UTC.</p>
+<form method="post">{% csrf_token %}<div class="grid">
+<section><h2>Event details</h2>{% include "fields.html" %}</section>
+<section><h2>Registration</h2>{% include "fields.html" with form=policy %}</section></div>
+<button>Submit for review</button></form>{% endblock %}

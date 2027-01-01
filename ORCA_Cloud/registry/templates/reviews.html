@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block content %}<small>ADMINISTRATOR</small><h1>Event approvals</h1>
+<section>{% for event in events %}{% include "event_row.html" %}{% empty %}<p>No events waiting for review.</p>{% endfor %}</section>
+<h2>Offline events and result corrections</h2><section>
+{% for rev in revisions %}<a class="row" href="{% url 'results' rev.pk %}">{{ rev.event.name }} · {{ rev.event.public_id }} · Revision {{ rev.number }} · {{ rev.event.organizer.email }}</a>
+{% empty %}<p>No submissions waiting for review.</p>{% endfor %}</section>{% endblock %}

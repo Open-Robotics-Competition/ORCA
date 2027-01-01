@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% block content %}
+<small>{{ event.public_id }} · {{ event.game }} &nbsp; / &nbsp; {{ event.date|date:"F j, Y" }}</small>
+<div class="bar"><h1>{{ event.name }}</h1>{% include "status.html" %}</div>
+{% if event.location %}<b>{{ event.location }}</b>{% endif %}{{ event.description|linebreaks }}
+{% url 'event_action' event.pk as target %}
+{% if manage %}<a class="btn" href="{% url 'start' event.public_id %}">{% if event.hosted.active %}Resume tournament{% else %}Start event{% endif %}</a>{% endif %}
+{% if event.live %}<a class="btn" href="{% url 'live' event.public_id %}">Live standings</a>{% endif %}
+{% if event.published_id %}<a class="btn" href="{% url 'results' event.published_id %}">View results</a>{% endif %}
+{% if manage and event.source and not event.live %}
+<section><h2>Publication history</h2>
+{% for rev in event.revisions.all reversed %}<a class="row" href="{% url 'results' rev.pk %}">Revision {{ rev.number }} · {{ rev.status }} · {{ rev.submitted }} {{ rev.note }}</a>{% endfor %}
+</section>{% endif %}
+{% if not event.approved_by_id and not event.source %}<section>
+{% if event.review_note %}<h3>Changes requested</h3><p>{{ event.review_note }}</p>{% elif user.is_superuser %}
+<h2>Review submission</h2><p>Organizer · {{ event.organizer.email }}</p>
+<form method="post" action="{{ target }}">{% csrf_token %}<button name="action" value="approve">Approve event</button></form>
+<details><summary>Request changes</summary><form class="inline" method="post" action="{{ target }}">{% csrf_token %}<input name="note" aria-label="Review note" placeholder="What should the organizer change?" maxlength="500" required><button name="action" value="return">Send feedback</button></form></details>
+{% else %}<p>This event is private until approved.</p>{% endif %}
+{% if event.organizer_id == user.pk and event.policy %}<p><a href="{% url 'edit_event' event.pk %}">Edit submission →</a></p>{% endif %}</section>{% endif %}
+{% if not event.offline %}
+<div class="grid"><div>{% if event.policy %}
+<section><h2>Registration</h2>
+<dl><dt>Opens</dt><dd>{{ event.policy.opens|date:"M j, Y H:i" }} UTC</dd>
+<dt>Closes</dt><dd>{{ event.policy.closes|date:"M j, Y H:i" }} UTC</dd>
+<dt>Team limit</dt><dd>{{ event.policy.per_team }} robot{{ event.policy.per_team|pluralize }}</dd>
+<dt>Acceptance</dt><dd>{{ event.policy.automatic|yesno:"Automatic,Organizer review" }}</dd>
+<dt>Waitlist</dt><dd>{{ event.policy.waitlist|yesno:"Enabled,Disabled" }}</dd></dl>
+{% if event.registration_open %}
+{% if not user.is_authenticated %}<a class="btn" href="{% url 'login' %}?next={{ request.path }}">Log in to register</a>
+{% elif choices %}<form class="inline" method="post" action="{{ target }}">{% csrf_token %}<select aria-label="Choose robot" name="robot" required>
+{% for robot in choices %}<option value="{{ robot.pk }}">{{ robot.identifier }} · {{ robot.name }}</option>{% endfor %}
+</select><button name="action" value="register">Register robot</button></form>
+{% else %}<p>No other eligible robots. <a href="{% url 'workspace' %}">Manage teams →</a></p>{% endif %}{% endif %}
+{% if mine %}<h3>Your entries</h3>{% for entry in mine %}<div class="item">{{ entry.robot.identifier }} · {{ entry.get_status_display }}
+{% if event.registration_open %}<details><summary>Withdraw</summary><form method="post" action="{{ target }}">{% csrf_token %}<input type="hidden" name="entry" value="{{ entry.pk }}"><button class="danger" name="action" value="withdraw">Confirm withdrawal</button></form></details>{% endif %}</div>{% endfor %}{% endif %}
+</section>{% endif %}
+{% if manage and event.approved_by_id and event.policy and not event.source %}<section><h2>Registration requests</h2>
+{% for entry in waiting %}<div class="item"><b>{{ entry.robot.identifier }}</b> · {{ entry.robot.team.name }} · {{ entry.get_status_display }}
+<form method="post" class="inline" action="{{ target }}">{% csrf_token %}<input type="hidden" name="entry" value="{{ entry.pk }}"><button name="action" value="accept">Accept</button><button class="danger" name="action" value="decline">Decline</button></form></div>
+{% empty %}<p>No pending or waitlisted robots.</p>{% endfor %}</section>{% endif %}</div>
+<section class="confirmed-robots"><h2>Confirmed robots · {{ accepted|length }}{% if event.policy %} / {{ event.policy.capacity }}{% endif %}</h2>
+{% for entry in accepted %}<a class="row" href="{% url 'team' entry.robot.team_id %}"><b>{{ entry.robot.identifier }}</b>
+<span>{{ entry.robot.name }}<small>{{ entry.robot.team.name }}</small></span></a>{% empty %}<p>No confirmed entries yet.</p>{% endfor %}</section></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,79 @@
+#event-board {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 22px 0;
+}
+#event-board:fullscreen {
+  background: #121419;
+  overflow: auto;
+  padding: 2vw;
+  margin: 0;
+  align-content: start;
+}
+#event-board [hidden] { display: none; }
+.display-tabs.inline { margin: 0; }
+.display-tabs button:disabled { opacity: .55; cursor: not-allowed; filter: none; }
+.display-tabs button[aria-selected=true] { background: var(--gold); color: #111; }
+#expand-board { margin-left: auto; }
+.scoreboard {
+  position: relative;
+  flex: 0 0 100%;
+  min-width: 0;
+  background: #121419;
+  color: white;
+  font: clamp(15px, 1.65vw, 21px) Field, sans-serif;
+}
+.game-mark {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  width: 14%;
+  height: 68px;
+  object-fit: contain;
+}
+.scoreboard:has(#bracket:not([hidden])) .game-mark { display: none; }
+.scoreboard h2 {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  margin: 0;
+  padding: 0 15%;
+  min-height: 76px;
+  font: clamp(19px, 3vw, 32px) Field, sans-serif;
+  text-transform: uppercase;
+}
+.score-list { overflow-x: auto; }
+.score-list table { width: 100%; border-spacing: 0 7px; text-align: center; }
+.score-list :is(th, td) { font-weight: normal; padding: 12px 10px; white-space: nowrap; }
+.score-list thead th { text-transform: uppercase; font-size: .8em; padding-block: 4px; }
+.score-list tbody tr { background: #23282f; }
+.score-list tbody tr:nth-child(even) { background: #2d333a; }
+.score-list tbody tr.red-win { background: #5b2324; }
+.score-list tbody tr.blue-win { background: #1d2959; }
+.score-list tbody tr.draw { background: #544426; }
+#schedule tr[aria-current] { --highlight: #45e2af; background: #163b36; }
+#schedule tr[data-on-deck] { --highlight: var(--gold); background: #40371c; }
+#schedule tr:is([aria-current], [data-on-deck]) {
+  outline: 3px solid var(--highlight);
+  outline-offset: -3px;
+}
+#schedule tr:is([aria-current], [data-on-deck]) :is(th, td:last-child) { color: var(--highlight); }
+#schedule td[colspan] { font-size: .83em; }
+.score-list .identity { text-align: left; white-space: normal; min-width: 145px; }
+.score-list .identity div { color: #c5cfde; font-size: .78em; margin-top: 4px; }
+.score-list .identity a { color: white; font-weight: normal; text-decoration: underline; text-underline-offset: 3px; }
+#schedule td span { display: inline-block; width: 50%; min-width: 8ch; }
+#schedule td:has(span) { min-width: 18ch; }
+:is(#results, #alliances) tbody th { color: var(--gold); }
+.scoreboard p { color: var(--muted); font: 14px "Segoe UI", sans-serif; }
+#diagram svg { display: block; width: 100%; min-width: 920px; fill: white; }
+@media (max-width: 740px) {
+  .display-tabs button { flex: auto; padding-inline: 10px; }
+  .score-list :is(th, td) { padding-inline: 6px; }
+  #schedule td span { display: block; width: auto; }
+  #schedule td:has(span) { min-width: auto; }
+}
+
+#event-board[hidden] { display: none; }

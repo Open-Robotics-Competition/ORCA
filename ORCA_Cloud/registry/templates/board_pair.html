@@ -1,0 +1,2 @@
+{% for robot in a.members %}<td class="identity">{% include "board_robot.html" %}</td>{% endfor %}
+{% if a.members|length == 1 %}<td class="identity">{% if a.picking %}Selecting…{% else %}SOLO{% endif %}</td>{% endif %}

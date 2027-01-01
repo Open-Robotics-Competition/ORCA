@@ -1,0 +1,19 @@
+{% load static %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}ORCA · Robotics competitions{% endblock %}</title>
+<link rel="stylesheet" href="{{ stylesheet_url }}">{% block styles %}{% endblock %}</head>
+<body><header><nav aria-label="Main">
+{% with page=request.resolver_match.url_name %}
+<a class="brand" href="{% url 'home' %}" {% if page == 'home' %}aria-current="page"{% endif %}><img src="{% static 'ORC_logo.png' %}" height="42" alt="">ORCA</a>
+<a href="{% url 'events' %}" {% if page == 'events' or page == 'event' or page == 'public_event' %}aria-current="page"{% endif %}>Events</a><a href="{% url 'teams' %}" {% if page == 'teams' or page == 'team' or page == 'new_team' %}aria-current="page"{% endif %}>Teams</a>
+{% if user.is_authenticated %}<a href="{% url 'workspace' %}" {% if page == 'workspace' or page == 'new_event' or page == 'edit_event' %}aria-current="page"{% endif %}>My teams/events</a>
+{% if user.is_superuser %}<a href="{% url 'reviews' %}" {% if page == 'reviews' %}aria-current="page"{% endif %}>Approvals</a>{% endif %}
+<form class="push account" method="post" action="{% url 'logout' %}">{% csrf_token %}
+  <span>Logged in as <b>{{ user.email }}</b></span><button>Log out</button>
+</form>
+{% else %}<a class="push" href="{% url 'login' %}">Log in</a><a class="btn" href="{% url 'signup' %}">Sign up</a>{% endif %}
+{% endwith %}</nav></header><main>
+{% if dev_mode %}<div class="notice">DEV MODE · Separate simulation database</div>{% endif %}
+{% for message in messages %}<p role="status" class="notice {{ message.tags }}">{{ message }}</p>{% endfor %}
+{% block content %}{% endblock %}
+</main><footer>ORCA &nbsp; / &nbsp; Open Robotics Competition Assistant</footer></body></html>

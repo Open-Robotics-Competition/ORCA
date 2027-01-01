@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block content %}<small>TEAM / {{ team.prefix }}</small><h1>{{ team.name }}</h1>
+{% if full %}<details><summary>Rename team</summary><form class="inline" method="post">{% csrf_token %}<input aria-label="Team name" name="name" required maxlength="30" value="{{ team.name }}"><button name="action" value="rename">Save name</button></form></details>{% endif %}
+<div class="{% if full %}grid{% endif %}"><div><h2>Robots</h2><section>
+{% for robot in robots %}<div class="item"><a href="{% url 'robot' robot.pk %}">{{ robot.identifier }}</a> &nbsp; {{ robot.name }}
+{% if robot.pk in editable %}<details><summary>Manage robot</summary>
+<form method="post" class="inline">{% csrf_token %}<input type="hidden" name="robot" value="{{ robot.pk }}"><input aria-label="Robot name" name="name" maxlength="15" required value="{{ robot.name }}"><button name="action" value="rename_robot">Save</button></form>
+{% if full %}<details><summary>Remove robot</summary><form method="post">{% csrf_token %}<input type="hidden" name="robot" value="{{ robot.pk }}"><button class="danger" name="action" value="remove_robot">Confirm removal of {{ robot.identifier }}</button></form></details>{% endif %}
+</details>{% endif %}</div>{% empty %}<p>No robots yet.</p>{% endfor %}</section>
+{% if editable %}<a href="{% url 'events' %}">Find an event to enter →</a>{% endif %}</div>
+{% if full %}<div><h2>Add robot</h2><section><form method="post">{% csrf_token %}{% include "fields.html" with form=robot_form %}<button name="action" value="add">Add robot</button></form></section></div>{% endif %}</div>
+{% if owner %}<h2>Team access</h2><section class="grid"><div><h3>Current permissions</h3>
+{% for member in team.managers.all %}<p>{{ member.email }} · Entire team</p>{% endfor %}
+{% for robot in robots %}{% for member in robot.managers.all %}<p>{{ member.email }} · {{ robot.identifier }}</p>{% endfor %}{% endfor %}
+<p>Use a registered email. Saving replaces that member’s access to this team. Only you can change permissions.</p></div>
+<form method="post">{% csrf_token %}{% include "fields.html" with form=access %}<button name="action" value="access">Save access</button></form></section>{% endif %}
+{% include "history.html" %}
+{% endblock %}

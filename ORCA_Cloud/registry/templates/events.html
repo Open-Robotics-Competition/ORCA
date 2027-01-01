@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% block content %}
+<small>ORCA</small>
+{% if home %}
+<div class="launch">
+  <a href="{% url 'teams' %}">Teams</a>
+  <a href="{% url 'events' %}">Events</a>
+  <button disabled title="Coming soon">Solo</button>
+  <a href="{% url 'new_event' %}">Create event</a>
+  <a href="{% url 'workspace' %}">My teams/events</a>
+</div>
+{% else %}
+<h1>Events</h1>
+{% endif %}
+<form class="inline" role="search" action="{% url 'events' %}">
+  <input type="search" aria-label="Search events" name="q" placeholder="Event name, ID, game or location" value="{{ q }}">
+  <button>Search</button>
+</form>
+<div {% if not home %}class="grid event-browser"{% endif %}>
+  <section aria-label="Event list">
+    {% if q %}<a href="{% url 'events' %}">Clear search</a>{% endif %}
+    {% for event in events %}{% include "event_row.html" %}{% empty %}
+      <div class="empty">{% if q %}No matches.{% else %}<h3>No events listed yet</h3>Approved events will appear here.{% endif %}</div>
+    {% endfor %}
+  </section>
+  {% if not home %}
+    {# TODO: Integrate an events map using the same filtered, approved events as the list. #}
+    <section class="map-placeholder">
+      <h2>Event map</h2>
+      <p>Coming soon</p>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

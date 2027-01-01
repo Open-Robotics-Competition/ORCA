@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block content %}
+<small>ORCA</small>
+<div class="bar"><h1>Teams</h1><a class="btn" href="{% url 'new_team' %}">+ Create team</a></div>
+<form class="inline" role="search"><input type="search" aria-label="Search teams" name="q" value="{{ q }}" placeholder="Team name or ID"><button>Search</button></form>
+<section>{% for team in teams %}<a class="row" href="{% url 'team' team.pk %}"><b>{{ team.prefix }}</b><span class="grow">{{ team.name }}</span><small>{{ team.total }} robot{{ team.total|pluralize }}</small>→</a>
+{% empty %}<p>No teams found.</p>{% endfor %}</section>{% endblock %}

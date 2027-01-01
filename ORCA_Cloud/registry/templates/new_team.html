@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block content %}<section class="compact"><h1>Create team</h1>
+<p>The ID and team name will be public. Your email stays private.</p><form method="post">{% csrf_token %}{% include "fields.html" %}<button>Create team</button></form></section>{% endblock %}

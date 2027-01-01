@@ -9,3 +9,7 @@ data/
 .env
 playwright-report/
 test-results/
+
+*.sqlite3*
+/release*/
+/ORCA_Cloud/preview-*.png

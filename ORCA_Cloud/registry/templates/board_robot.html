@@ -1,0 +1,2 @@
+{% if robot.profile %}<a href="{% url 'robot' robot.profile %}">{{ robot.id }}</a>{% else %}{{ robot.id }}{% endif %}
+<div>{{ robot.team }} · {{ robot.name }}</div>

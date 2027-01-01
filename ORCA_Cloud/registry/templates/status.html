@@ -1,0 +1,4 @@
+{% if event.test %}<em>TEST</em>{% endif %}
+{% if event.published_id %}<em class="open">Completed</em>{% elif event.live %}<em class="open">In progress</em>{% else %}
+{% if event.review_note %}<em>Changes requested</em>{% elif not event.approved_by_id %}<em>Pending approval</em>{% elif event.registration_open %}<em class="open">Registration open</em>{% elif event.policy and event.before_registration %}<em>Upcoming</em>{% elif event.policy %}<em>Registration closed</em>{% else %}<em>Upcoming</em>{% endif %}
+{% endif %}

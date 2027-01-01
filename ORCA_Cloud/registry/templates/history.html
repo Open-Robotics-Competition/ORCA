@@ -1,0 +1,3 @@
+<h2>Event history</h2><section>{% for event,row in history %}
+<a class="row" href="{% url 'results' event.published_id %}">{{ event.date }} · {{ event.name }} · {{ row.id }} · Rank {{ row.rank }} · {{ row.wins }}–{{ row.losses }}–{{ row.ties }}</a>
+{% empty %}<p>No published official results.</p>{% endfor %}</section>

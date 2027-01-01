@@ -1,0 +1,88 @@
+{% extends "base.html" %}{% load static %}{% block styles %}
+<link rel="stylesheet" href="{% static 'display.css' %}?v={{ display_version }}">
+{% endblock %}{% block content %}
+<small>{{ event.public_id }} · {{ event.game }} · {{ event.date }} · {% if live %}IN PROGRESS{% else %}REVISION {{ rev.number }} · {{ rev.status|upper }}{% endif %} {% if event.test %} · TEST{% endif %}</small>
+<h1>{{ event.name }}</h1><a href="{{ event.get_absolute_url }}">Event details →</a>
+<p>{{ event.location }} {{ event.description }}</p>
+{% if rev.status == "pending" %}
+<section><h2>Review submission</h2>
+{% if event.published_id %}<a target="_blank" href="{% url 'results' event.published_id %}">Compare with published results ↗</a>{% else %}<p>Approval will publicly list this event and publish its results.</p>{% endif %}
+{% if user.is_superuser %}
+<form method="post" class="inline">{% csrf_token %}<button name="decision" value="approve">Approve and publish</button>
+<input name="note" maxlength="500" placeholder="Reason for rejection" aria-label="Reason for rejection"><button class="danger" name="decision" value="reject">Reject</button></form>{% endif %}</section>
+{% elif rev.note %}<p>{{ rev.note }}</p>{% endif %}
+{% if live %}
+<div class="inline" id="live-updates" data-sequence="{{ live.sequence }}">
+  <strong class="notice" id="venue-delay" {% if not live.delayed %}hidden{% endif %}>Venue updates delayed · Showing the last saved standings</strong>
+  <strong class="notice" id="site-delay" hidden>Platform unavailable · Retrying automatically</strong>
+  <span>Last update {{ live.updated|date:"M j, H:i:s" }} UTC · Refreshes every 30 seconds</span>
+  <button type="button">Refresh now</button>
+</div>
+{% if not matches %}<section>Waiting for the qualification schedule.</section>{% endif %}
+{% endif %}
+<div id="event-board" {% if not matches %}hidden{% endif %}>
+<div class="inline display-tabs" role="tablist" aria-label="Event results">
+  <button role="tab" aria-controls="schedule" aria-selected="true">Schedule</button>
+  <button role="tab" aria-controls="rankings" {% if live and not ranked %}hidden{% endif %}>Rankings</button>
+  <button role="tab" aria-controls="alliances" {% if live and not data.selection %}hidden{% endif %}>Alliance Selection</button>
+  <button role="tab" aria-controls="bracket" {% if live and not data.diagram %}hidden{% elif live and not data.diagram.started %}disabled aria-selected="false" title="Available when Control starts the bracket"{% endif %}>Bracket</button>
+  <button role="tab" aria-controls="results" {% if live and not rev %}hidden{% endif %}>Results</button>
+</div>
+<button id="expand-board" hidden>Fullscreen</button>
+<div class="scoreboard">
+<img class="game-mark" src="{% get_static_prefix %}{{ event.game|lower }}_logo.png" alt="{{ event.game }}">
+<div id="schedule" role="tabpanel">
+<h2>Match schedule</h2>
+<div class="score-list"><table>
+<thead><tr><th>Match</th><th>Red alliance</th><th>Blue alliance</th><th>Score</th><th>RP</th></tr></thead>
+<tbody>{% for red,blue,t in matches %}
+<tr class="{% if not t %}unplayed{% elif t.red > t.blue %}red-win{% elif t.blue > t.red %}blue-win{% else %}draw{% endif %}"
+    {% if forloop.counter == on_field %}aria-current="true"{% elif forloop.counter == on_deck %}data-on-deck="true"{% endif %}>
+<th>Q{{ forloop.counter }}</th><td>{% for id in red %}<span>{{ id }}</span>{% endfor %}</td>
+<td>{% for id in blue %}<span>{{ id }}</span>{% endfor %}</td>
+{% if t %}<td>{{ t.red }} – {{ t.blue }}</td><td>{{ t.rp.red }} – {{ t.rp.blue }}</td>
+{% elif forloop.counter == on_field %}<td colspan="2">ON FIELD</td>
+{% elif forloop.counter == on_deck %}<td colspan="2">ON DECK</td>
+{% else %}<td>—</td><td>—</td>{% endif %}</tr>
+{% endfor %}</tbody></table></div>
+<p>* Surrogate appearance</p>
+</div>
+<div id="rankings" role="tabpanel" hidden>
+<h2>Rankings</h2>
+<div class="score-list"><table>
+<thead><tr><th>Rank</th><th class="identity">Team</th><th>RP</th><th>W–L–T</th><th>Avg score</th><th>OPR</th></tr></thead>
+<tbody>{% for r in table %}<tr><th>{{ r.rank }}</th><td class="identity">{% include "board_robot.html" with robot=r %}</td>
+<td>{{ r.normalized_rp|floatformat:2 }}</td><td>{{ r.wins }}–{{ r.losses }}–{{ r.ties }}</td><td>{{ r.average }}</td><td>{{ r.opr }}</td></tr>
+{% endfor %}</tbody></table></div>
+</div>
+<div id="alliances" role="tabpanel" hidden>
+<h2>Alliance Selection</h2>
+<div class="score-list"><table>
+<thead><tr><th>Alliance</th><th class="identity">Captain</th><th class="identity">Partner</th></tr></thead>
+<tbody>{% for a in alliances %}<tr><th>A{{ a.seed }}</th>{% include "board_pair.html" %}</tr>{% endfor %}</tbody>
+</table></div>
+</div>
+<div id="bracket" role="tabpanel" hidden>
+{% if not live or data.diagram.started %}{{ display|json_script:"info-data" }}{% endif %}
+<div class="score-list" id="diagram"></div>
+<h2>{{ data.format.kind|title }} elimination matches</h2>
+<div class="score-list"><table>
+<thead><tr><th>Match</th><th>From</th><th>Red alliance</th><th>Blue alliance</th><th>Score</th></tr></thead>
+<tbody>{% for m,score in playoffs %}
+<tr class="{% if score.red > score.blue %}red-win{% elif score.blue > score.red %}blue-win{% else %}draw{% endif %}">
+<th>{{ score.label }}</th><td>{{ m.sources|join:" / " }}</td><td>A{{ m.red }}</td><td>A{{ m.blue }}</td>
+<td>{{ score.red }} – {{ score.blue }}{% if score.red == score.blue %} · Replay required{% endif %}</td></tr>
+{% endfor %}</tbody></table></div>
+<p>W = winner · L = loser · Numbers indicate seeds.</p>
+</div>
+<div id="results" role="tabpanel" hidden>
+<h2>Results</h2>
+<div class="score-list"><table>
+<thead><tr><th>Place</th><th>Alliance</th><th class="identity">Captain</th><th class="identity">Partner</th></tr></thead>
+<tbody>{% for place,a in podium %}<tr><th>#{{ place }}</th><td>A{{ a.seed }}</td>{% include "board_pair.html" %}</tr>{% endfor %}</tbody>
+</table></div>
+</div>
+</div>
+</div>
+<script src="{% static 'display.js' %}?v={{ display_version }}"></script>
+{% endblock %}

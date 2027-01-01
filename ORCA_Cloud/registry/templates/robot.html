@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block content %}
+<a href="{% url 'team' robot.team_id %}">{{ robot.team.name }}</a>
+<h1>{{ robot.identifier }} · {{ robot.name }}</h1>{% include "history.html" %}{% endblock %}
